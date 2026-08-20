@@ -1,0 +1,134 @@
+# ==========================================
+# APIGuard Monorepo - .gitignore
+# ==========================================
+
+# Dependencies & Package Managers
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build Outputs & Bundlers
+dist/
+build/
+out/
+dist-ssr/
+.next/
+.nuxt/
+.vuepress/dist
+.serverless/
+.fusebox/
+.dynamodb/
+
+# Turbo & Tooling Caches
+.turbo/
+.cache/
+*.cache
+.parcel-cache/
+.rollup.cache/
+.vite/
+.eslintcache
+.stylelintcache
+.prettiercache
+
+# TypeScript Build Info
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+*.tsbuildinfo*
+
+# Environment & Secret Files
+.env
+.env.*
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+!.env.example
+!.env.*.example
+
+# Certificates & Private Keys
+*.pem
+*.key
+*.cert
+*.crt
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+*.lcov
+.vitest/
+playwright-report/
+test-results/
+blob-report/
+
+# Runtime Data & Process IDs
+pids/
+*.pid
+*.seed
+*.pid.lock
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Databases, Message Queues & Local Docker Volume Mounts
+postgres_data/
+redis_data/
+rabbitmq_data/
+prometheus_data/
+grafana_data/
+loki_data/
+dump.rdb
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+*.db-journal
+
+# Temporary & Scratch Directories
+.temp/
+.tmp/
+temp/
+tmp/
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# IDE & Editor Files
+.idea/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+*.sublime-project
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.swo
+*.swn
+*~
+
+# VS Code (Allow team config sharing, ignore user workspace overrides)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
