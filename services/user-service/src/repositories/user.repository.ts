@@ -9,6 +9,7 @@ export interface UserEntity {
   email: string;
   password_hash: string;
   phone: string | null;
+  avatar_url: string | null;
   status: UserStatus;
   email_verified: boolean;
   created_at: Date;
@@ -60,7 +61,7 @@ export class UserRepository {
 
   async findAll(limit = 50, offset = 0): Promise<UserDto[]> {
     const query = `
-      SELECT u.id, u.first_name, u.last_name, u.email, u.phone, u.status, u.email_verified,
+      SELECT u.id, u.first_name, u.last_name, u.email, u.phone, u.avatar_url, u.status, u.email_verified,
              u.created_at, u.updated_at,
              COALESCE(ARRAY_AGG(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') as roles
       FROM users u
@@ -77,6 +78,7 @@ export class UserRepository {
       lastName: row.last_name,
       email: row.email,
       phone: row.phone,
+      avatarUrl: row.avatar_url,
       status: row.status,
       emailVerified: row.email_verified,
       roles: row.roles,
@@ -91,11 +93,12 @@ export class UserRepository {
     email: string;
     passwordHash: string;
     phone?: string;
+    avatarUrl?: string;
     roles?: string[];
   }): Promise<UserEntity> {
     const insertUserSql = `
-      INSERT INTO users (first_name, last_name, email, password_hash, phone, status, email_verified)
-      VALUES ($1, $2, $3, $4, $5, 'active', false)
+      INSERT INTO users (first_name, last_name, email, password_hash, phone, avatar_url, status, email_verified)
+      VALUES ($1, $2, $3, $4, $5, $6, 'active', false)
       RETURNING *
     `;
     const userRes = await this.db.query<UserEntity>(insertUserSql, [
@@ -104,6 +107,7 @@ export class UserRepository {
       data.email.toLowerCase().trim(),
       data.passwordHash,
       data.phone ?? null,
+      data.avatarUrl ?? null,
     ]);
 
     const user = userRes.rows[0];
@@ -128,7 +132,7 @@ export class UserRepository {
 
   async update(
     id: string,
-    data: { firstName?: string; lastName?: string; phone?: string; status?: UserStatus }
+    data: { firstName?: string; lastName?: string; phone?: string | null; avatarUrl?: string | null; status?: UserStatus }
   ): Promise<UserEntity | null> {
     const fields: string[] = [];
     const values: any[] = [];
@@ -145,6 +149,10 @@ export class UserRepository {
     if (data.phone !== undefined) {
       fields.push(`phone = $${idx++}`);
       values.push(data.phone);
+    }
+    if (data.avatarUrl !== undefined) {
+      fields.push(`avatar_url = $${idx++}`);
+      values.push(data.avatarUrl);
     }
     if (data.status !== undefined) {
       fields.push(`status = $${idx++}`);

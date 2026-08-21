@@ -1,5 +1,5 @@
-import React from 'react'
-import { NavLink } from 'react-router-dom'
+import React from 'react';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Route as RouteIcon,
@@ -14,27 +14,31 @@ import {
   Bell,
   Settings,
   Shield,
+  User,
+  Laptop,
+  History,
+  Sliders,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react'
-import { cn } from '../../utils/cn'
-import { Tooltip } from '../ui/Tooltip'
+} from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { Tooltip } from '../ui/Tooltip';
 
 export interface SidebarProps {
-  isCollapsed: boolean
-  onToggleCollapse: () => void
-  onMobileClose?: () => void
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+  onMobileClose?: () => void;
 }
 
 interface NavSection {
-  title?: string
+  title?: string;
   items: {
-    label: string
-    path: string
-    icon: React.ComponentType<{ className?: string }>
-    badge?: string | number
-    badgeColor?: string
-  }[]
+    label: string;
+    path: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string | number;
+    badgeColor?: string;
+  }[];
 }
 
 export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: SidebarProps) {
@@ -81,17 +85,22 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
         { label: 'Settings', path: '/settings', icon: Settings },
       ],
     },
-  ]
+  ];
 
   return (
     <aside
       className={cn(
-        'relative flex flex-col h-screen border-r border-border bg-card text-card-foreground transition-all duration-300 z-30 select-none',
+        'relative flex flex-col h-screen border-r border-border bg-card text-card-foreground transition-all duration-300 z-30 select-none shrink-0',
         isCollapsed ? 'w-16' : 'w-64'
       )}
     >
       {/* Brand Header */}
-      <div className="flex items-center justify-between h-14 px-4 border-b border-border">
+      <div
+        className={cn(
+          'flex items-center h-14 border-b border-border transition-all duration-300',
+          isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        )}
+      >
         <div className="flex items-center gap-2.5 overflow-hidden">
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0 font-bold">
             <Shield className="w-4 h-4" />
@@ -111,40 +120,55 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
           )}
         </div>
 
-        {/* Collapse toggle button on desktop */}
+        {/* Floating / inline collapse toggle button */}
         <button
           onClick={onToggleCollapse}
-          className="hidden md:flex items-center justify-center w-6 h-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          className={cn(
+            'hidden md:flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground bg-card hover:bg-muted border border-border transition-all cursor-pointer shadow-xs',
+            isCollapsed
+              ? 'absolute -right-3 top-4 w-6 h-6 z-40'
+              : 'w-6 h-6'
+          )}
           title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
         </button>
       </div>
 
       {/* Navigation Sections */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 space-y-4">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-3">
         {sections.map((section, sIdx) => (
           <div key={sIdx} className="space-y-1">
-            {!isCollapsed && section.title && (
-              <p className="px-3 py-1 text-[10px] font-semibold font-mono tracking-wider text-muted-foreground/70 uppercase">
-                {section.title}
-              </p>
+            {/* Section Header or Divider */}
+            {isCollapsed ? (
+              sIdx > 0 && <div className="my-2 mx-auto w-5 h-px bg-border/60" />
+            ) : (
+              section.title && (
+                <p className="px-3 py-1 text-[10px] font-semibold font-mono tracking-wider text-muted-foreground/70 uppercase">
+                  {section.title}
+                </p>
+              )
             )}
-            <div className="space-y-0.5">
+
+            {/* Nav Items Column */}
+            <div className="flex flex-col space-y-0.5">
               {section.items.map((item) => {
-                const Icon = item.icon
-                const linkContent = (
+                const Icon = item.icon;
+
+                const navLink = (
                   <NavLink
-                    key={item.path}
                     to={item.path}
                     onClick={onMobileClose}
+                    title={isCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 group cursor-pointer relative',
+                        'flex items-center rounded-lg text-xs font-medium transition-all duration-150 group cursor-pointer relative',
+                        isCollapsed
+                          ? 'w-10 h-10 justify-center mx-auto'
+                          : 'w-full gap-3 px-3 py-2',
                         isActive
                           ? 'bg-primary/15 text-primary font-semibold'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
-                        isCollapsed && 'justify-center px-0'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                       )
                     }
                   >
@@ -172,22 +196,27 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
                           </div>
                         )}
                         {isActive && isCollapsed && (
-                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-primary" />
+                          <span className="absolute -left-2 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
                         )}
                       </>
                     )}
                   </NavLink>
-                )
+                );
 
                 if (isCollapsed) {
                   return (
-                    <Tooltip key={item.path} content={item.label} position="right">
-                      {linkContent}
+                    <Tooltip
+                      key={item.path}
+                      content={item.label}
+                      position="right"
+                      containerClassName="w-full flex justify-center py-0.5"
+                    >
+                      {navLink}
                     </Tooltip>
-                  )
+                  );
                 }
 
-                return linkContent
+                return <div key={item.path}>{navLink}</div>;
               })}
             </div>
           </div>
@@ -195,7 +224,15 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
       </div>
 
       {/* Gateway Engine Status in Footer */}
-      {!isCollapsed && (
+      {isCollapsed ? (
+        <div className="p-2 border-t border-border flex justify-center">
+          <Tooltip content="Cluster: 3 Nodes Online" position="right" containerClassName="flex justify-center">
+            <div className="w-8 h-8 rounded-lg bg-muted/40 flex items-center justify-center cursor-pointer">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            </div>
+          </Tooltip>
+        </div>
+      ) : (
         <div className="p-3 border-t border-border bg-muted/20 m-2 rounded-lg">
           <div className="flex items-center justify-between text-xs">
             <span className="font-mono text-[11px] text-muted-foreground">Cluster Status</span>
@@ -207,5 +244,5 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
         </div>
       )}
     </aside>
-  )
+  );
 }

@@ -208,7 +208,17 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
     const userDbTables = await new Pool({ host, port, user: 'postgres', password: 'postgres', database: 'user_db' })
       .query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
     const userTableNames = userDbTables.rows.map((r) => r.tablename).sort();
-    expect(userTableNames).toEqual(['login_attempts', 'refresh_tokens', 'roles', 'user_roles', 'users']);
+    expect(userTableNames).toEqual([
+      'email_verification_tokens',
+      'login_attempts',
+      'notification_preferences',
+      'refresh_tokens',
+      'roles',
+      'user_activity_logs',
+      'user_preferences',
+      'user_roles',
+      'users',
+    ]);
 
     const productDbTables = await new Pool({ host, port, user: 'postgres', password: 'postgres', database: 'product_db' })
       .query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");

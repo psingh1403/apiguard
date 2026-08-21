@@ -69,6 +69,7 @@ export interface UserDto {
   lastName: string;
   email: string;
   phone?: string | null;
+  avatarUrl?: string | null;
   status: UserStatus;
   emailVerified: boolean;
   roles: string[];
@@ -97,6 +98,89 @@ export interface LoginAttemptDto {
   ipAddress: string;
   success: boolean;
   attemptedAt: string;
+}
+
+export type UserLoginAttemptDto = LoginAttemptDto;
+
+export interface UpdateProfileDto {
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+}
+
+export interface ChangePasswordDto {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface EmailVerificationRequestDto {
+  email?: string;
+}
+
+export interface EmailVerificationDto {
+  token: string;
+}
+
+export interface UserSessionDto {
+  id: string;
+  userId: string;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  isCurrentSession: boolean;
+  expiresAt: string;
+  createdAt: string;
+  lastActiveAt?: string | null;
+}
+
+export interface UserActivityEventDto {
+  id: string;
+  userId: string;
+  eventType: string;
+  description: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface NotificationPreferencesDto {
+  userId: string;
+  securityNewLogin: boolean;
+  securityFailedLogin: boolean;
+  securityPasswordChanged: boolean;
+  securityNewSession: boolean;
+  securityAccountSuspended: boolean;
+  platformServiceIncidents: boolean;
+  platformMaintenance: boolean;
+  platformProductUpdates: boolean;
+  updatedAt: string;
+}
+
+export interface UpdateNotificationPreferencesDto {
+  securityNewLogin?: boolean;
+  securityFailedLogin?: boolean;
+  securityPasswordChanged?: boolean;
+  securityNewSession?: boolean;
+  securityAccountSuspended?: boolean;
+  platformServiceIncidents?: boolean;
+  platformMaintenance?: boolean;
+  platformProductUpdates?: boolean;
+}
+
+export interface UserPreferencesDto {
+  userId: string;
+  theme: 'light' | 'dark' | 'system';
+  language: string;
+  timezone: string;
+  updatedAt: string;
+}
+
+export interface UpdateUserPreferencesDto {
+  theme?: 'light' | 'dark' | 'system';
+  language?: string;
+  timezone?: string;
 }
 
 // ------------------------------------------

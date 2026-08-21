@@ -1,45 +1,30 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import { useToast } from '../../hooks/useToast'
-import { Shield, Lock, Mail, ArrowRight, CheckCircle2, Server, Key } from 'lucide-react'
-import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
+import React from 'react';
+import { useToast } from '../../hooks/useToast';
+import { Shield, Lock, Mail, ArrowRight, Key, Eye, EyeOff } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { useLoginScreen } from './hooks/useLoginScreen';
 
 export function LoginScreen() {
-  const [email, setEmail] = useState('admin@apiguard.dev')
-  const [password, setPassword] = useState('••••••••••••')
-  const [rememberMe, setRememberMe] = useState(true)
-  const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
-  const { showToast } = useToast()
-  const navigate = useNavigate()
+  const {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    showPassword,
+    setShowPassword,
+    rememberMe,
+    setRememberMe,
+    isLoading,
+    handleSubmit,
+    fillDemo,
+  } = useLoginScreen();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email || !password) {
-      showToast('error', 'Authentication Failed', 'Please provide valid credentials.')
-      return
-    }
-
-    setIsLoading(true)
-    setTimeout(() => {
-      login(email)
-      setIsLoading(false)
-      showToast('success', 'Authentication Successful', `Welcome back to APIGuard Core.`)
-      navigate('/dashboard')
-    }, 600)
-  }
-
-  const fillDemo = () => {
-    setEmail('admin@apiguard.dev')
-    setPassword('apiguard_super_secret_admin_pass')
-    showToast('info', 'Demo Credentials Loaded', 'Auto-populated enterprise admin credentials.')
-  }
+  const { showToast } = useToast();
 
   return (
     <div className="min-h-screen w-screen flex flex-col items-center justify-center p-4 bg-background relative overflow-hidden select-none">
-      {/* High-tech background grid aesthetic */}
+      {/* Background grid aesthetic */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
       <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
@@ -77,7 +62,7 @@ export function LoginScreen() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@apiguard.dev"
-              leftIcon={<Mail className="w-4 h-4" />}
+              leftIcon={<Mail className="w-4 h-4 text-muted-foreground" />}
               required
             />
           </div>
@@ -85,16 +70,34 @@ export function LoginScreen() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-foreground">Password / Token</label>
-              <a href="#forgot" onClick={(e) => { e.preventDefault(); showToast('info', 'Password Reset', 'In production, contact your LDAP / Okta administrator.'); }} className="text-[11px] text-primary hover:underline">
+              <a
+                href="#forgot"
+                onClick={(e) => {
+                  e.preventDefault();
+                  showToast('info', 'Password Reset', 'In production, contact your LDAP / Okta administrator.');
+                }}
+                className="text-[11px] text-primary hover:underline"
+              >
                 Forgot token?
               </a>
             </div>
             <Input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              leftIcon={<Lock className="w-4 h-4" />}
+              leftIcon={<Lock className="w-4 h-4 text-muted-foreground" />}
+              rightIcon={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus:outline-hidden"
+                  tabIndex={-1}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
               required
             />
           </div>
@@ -112,17 +115,24 @@ export function LoginScreen() {
           </div>
 
           <Button type="submit" className="w-full" isLoading={isLoading} rightIcon={<ArrowRight className="w-4 h-4" />}>
-            Sign In to Control Plane
+            {isLoading ? 'Signing In...' : 'Sign In to Control Plane'}
           </Button>
 
-          {/* Quick Demo Credentials helper */}
-          <div className="pt-2">
+          {/* Quick Demo Credentials helpers */}
+          <div className="pt-2 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={fillDemo}
-              className="w-full py-2 px-3 rounded-lg border border-dashed border-border hover:border-primary/50 bg-muted/20 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              onClick={() => fillDemo('admin@apiguard.dev')}
+              className="py-1.5 px-2 rounded-lg border border-dashed border-border hover:border-primary/50 bg-muted/20 text-[11px] text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 transition-colors cursor-pointer"
             >
-              <Key className="w-3.5 h-3.5 text-primary" /> Auto-Fill Demo Credentials
+              <Key className="w-3 h-3 text-primary" /> Admin User
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo('developer@apiguard.dev')}
+              className="py-1.5 px-2 rounded-lg border border-dashed border-border hover:border-primary/50 bg-muted/20 text-[11px] text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 transition-colors cursor-pointer"
+            >
+              <Key className="w-3 h-3 text-primary" /> Operator User
             </button>
           </div>
         </form>
@@ -134,5 +144,5 @@ export function LoginScreen() {
         </div>
       </div>
     </div>
-  )
+  );
 }

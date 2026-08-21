@@ -56,6 +56,7 @@ export class AuthService {
       lastName: user.last_name,
       email: user.email,
       phone: user.phone,
+      avatarUrl: user.avatar_url,
       status: user.status,
       emailVerified: user.email_verified,
       roles: user.roles ?? ['user'],
@@ -73,6 +74,7 @@ export class AuthService {
     ipAddress = '127.0.0.1'
   ): Promise<{ user: UserDto; tokens: AuthTokens }> {
     if (!email || !password) {
+      await this.userRepo.recordLoginAttempt(null, email || 'unknown', ipAddress, false);
       throw new BadRequestException('Email and password are required');
     }
 
@@ -100,6 +102,7 @@ export class AuthService {
       lastName: user.last_name,
       email: user.email,
       phone: user.phone,
+      avatarUrl: user.avatar_url,
       status: user.status,
       emailVerified: user.email_verified,
       roles: user.roles ?? ['user'],
@@ -153,6 +156,14 @@ export class AuthService {
     };
 
     return this.generateTokens(userDto);
+  }
+
+  async logout(rawRefreshToken?: string): Promise<{ success: boolean; message: string }> {
+    if (rawRefreshToken && typeof rawRefreshToken === 'string') {
+      const tokenHash = crypto.createHash('sha256').update(rawRefreshToken).digest('hex');
+      await this.userRepo.revokeRefreshToken(tokenHash);
+    }
+    return { success: true, message: 'Successfully signed out' };
   }
 
   private async generateTokens(user: UserDto): Promise<AuthTokens> {

@@ -1,52 +1,28 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent, KpiCard } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Tabs } from '../../components/ui/Tabs'
 import { CreateAlertModal } from './CreateAlertModal'
-import { AlertRule, AlertIncident } from '../../types/alert.types'
-import { alertsApi } from '../../api/alerts.api'
 import { Bell, Plus, AlertCircle, AlertTriangle, CheckCircle2, ShieldCheck, Check, Power, RefreshCw } from 'lucide-react'
-import { useToast } from '../../hooks/useToast'
+import { useAlerts } from './hooks/useAlerts'
 
 export function AlertsScreen() {
-  const { showToast } = useToast()
-  const [rules, setRules] = useState<AlertRule[]>([])
-  const [incidents, setIncidents] = useState<AlertIncident[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('incidents')
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
-
-  const loadData = async () => {
-    setIsLoading(true)
-    try {
-      const res = await alertsApi.getAlerts()
-      setRules(res.rules)
-      setIncidents(res.incidents)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const handleAck = async (id: string) => {
-    await alertsApi.acknowledgeIncident(id)
-    showToast('info', 'Incident Acknowledged', 'Incident marked as acknowledged by operator.')
-    loadData()
-  }
-
-  const handleResolve = async (id: string) => {
-    await alertsApi.resolveIncident(id)
-    showToast('success', 'Incident Resolved', 'Alert status moved to Resolved.')
-    loadData()
-  }
-
-  const firingCount = incidents.filter((i) => i.status === 'FIRING').length
-  const ackCount = incidents.filter((i) => i.status === 'ACKNOWLEDGED').length
-  const resolvedCount = incidents.filter((i) => i.status === 'RESOLVED').length
+  const {
+    rules,
+    incidents,
+    isLoading,
+    activeTab,
+    setActiveTab,
+    isCreateOpen,
+    setIsCreateOpen,
+    firingCount,
+    ackCount,
+    resolvedCount,
+    loadData,
+    handleAck,
+    handleResolve,
+  } = useAlerts()
 
   return (
     <div className="space-y-6">

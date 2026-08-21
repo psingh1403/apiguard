@@ -99,6 +99,9 @@ export class ProxyService {
     if (req.headers['x-auth-type']) {
       headers['x-auth-type'] = req.headers['x-auth-type'] as string;
     }
+    if (req.headers['authorization']) {
+      headers['authorization'] = req.headers['authorization'] as string;
+    }
 
     const config: AxiosRequestConfig = {
       method: req.method as any,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -7,37 +7,24 @@ import { TrafficLineChart } from '../../components/charts/TrafficLineChart'
 import { StatusPieChart } from '../../components/charts/StatusPieChart'
 import { LatencyAreaChart } from '../../components/charts/LatencyAreaChart'
 import { BarChartCard } from '../../components/charts/BarChartCard'
-import { analyticsApi } from '../../api/analytics.api'
-import { AnalyticsSummary } from '../../types/analytics.types'
 import { mockBackendServices } from '../../mocks/services.mock'
 import { mockRoutes } from '../../mocks/routes.mock'
 import { formatCompactNumber, formatLatency, formatNumber, formatPercent } from '../../utils/format'
 import { BarChart3, Activity, Clock, ShieldAlert, Zap, Filter, RefreshCw, Layers } from 'lucide-react'
+import { useAnalytics } from './hooks/useAnalytics'
 
 export function AnalyticsScreen() {
-  const [data, setData] = useState<AnalyticsSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [timeRange, setTimeRange] = useState('24h')
-  const [serviceFilter, setServiceFilter] = useState('ALL')
-  const [methodFilter, setMethodFilter] = useState('ALL')
-
-  const loadAnalytics = async () => {
-    setIsLoading(true)
-    try {
-      const res = await analyticsApi.getAnalytics({
-        timeRange,
-        serviceId: serviceFilter,
-        method: methodFilter,
-      })
-      setData(res)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadAnalytics()
-  }, [timeRange, serviceFilter, methodFilter])
+  const {
+    data,
+    isLoading,
+    timeRange,
+    setTimeRange,
+    serviceFilter,
+    setServiceFilter,
+    methodFilter,
+    setMethodFilter,
+    loadAnalytics,
+  } = useAnalytics()
 
   if (isLoading || !data) {
     return (

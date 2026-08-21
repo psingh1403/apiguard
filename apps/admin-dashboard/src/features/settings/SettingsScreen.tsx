@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -6,17 +6,6 @@ import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Switch } from '../../components/ui/Switch'
 import { Tabs } from '../../components/ui/Tabs'
-import { settingsApi } from '../../api/settings.api'
-import {
-  GeneralSettings,
-  GatewaySettings,
-  AuthSettings,
-  RateLimitSettings,
-  LoggingTracingSettings,
-  CorsSettings,
-  NotificationSettings,
-} from '../../types/settings.types'
-import { useToast } from '../../hooks/useToast'
 import {
   Settings as SettingsIcon,
   Server,
@@ -29,41 +18,30 @@ import {
   Save,
   CheckCircle2,
 } from 'lucide-react'
+import { useSettings } from './hooks/useSettings'
 
 export function SettingsScreen() {
-  const { showToast } = useToast()
-  const [activeTab, setActiveTab] = useState('general')
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
-
-  const [general, setGeneral] = useState<GeneralSettings | null>(null)
-  const [gateway, setGateway] = useState<GatewaySettings | null>(null)
-  const [auth, setAuth] = useState<AuthSettings | null>(null)
-  const [rateLimit, setRateLimit] = useState<RateLimitSettings | null>(null)
-  const [logging, setLogging] = useState<LoggingTracingSettings | null>(null)
-  const [cors, setCors] = useState<CorsSettings | null>(null)
-  const [notification, setNotification] = useState<NotificationSettings | null>(null)
-
-  useEffect(() => {
-    settingsApi.getAllSettings().then((res) => {
-      setGeneral(res.general)
-      setGateway(res.gateway)
-      setAuth(res.auth)
-      setRateLimit(res.rateLimit)
-      setLogging(res.logging)
-      setCors(res.cors)
-      setNotification(res.notification)
-      setIsLoading(false)
-    })
-  }, [])
-
-  const handleSave = async () => {
-    setIsSaving(true)
-    setTimeout(() => {
-      setIsSaving(false)
-      showToast('success', 'Configuration Saved', 'Settings synchronized across all gateway cluster worker daemons.')
-    }, 400)
-  }
+  const {
+    activeTab,
+    setActiveTab,
+    isLoading,
+    isSaving,
+    general,
+    setGeneral,
+    gateway,
+    setGateway,
+    auth,
+    setAuth,
+    rateLimit,
+    setRateLimit,
+    logging,
+    setLogging,
+    cors,
+    setCors,
+    notification,
+    setNotification,
+    handleSave,
+  } = useSettings()
 
   if (isLoading || !general || !gateway || !auth || !rateLimit || !logging || !cors || !notification) {
     return (

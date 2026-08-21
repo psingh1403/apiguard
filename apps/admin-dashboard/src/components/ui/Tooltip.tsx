@@ -1,43 +1,92 @@
-import React, { useState } from 'react'
-import { cn } from '../../utils/cn'
+import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { cn } from '../../utils/cn';
 
 export interface TooltipProps {
-  content: React.ReactNode
-  children: React.ReactNode
-  position?: 'top' | 'bottom' | 'left' | 'right'
-  className?: string
+  content: React.ReactNode;
+  children: React.ReactNode;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  className?: string;
+  containerClassName?: string;
 }
 
-export function Tooltip({ content, children, position = 'top', className }: TooltipProps) {
-  const [isVisible, setIsVisible] = useState(false)
+export function Tooltip({
+  content,
+  children,
+  position = 'top',
+  className,
+  containerClassName,
+}: TooltipProps) {
+  const [isVisible, setIsVisible] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
 
-  const positions = {
-    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
-    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
-  }
+  const handleMouseEnter = () => {
+    if (triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      if (position === 'right') {
+        setCoords({
+          top: rect.top + rect.height / 2,
+          left: rect.right + 10,
+        });
+      } else if (position === 'left') {
+        setCoords({
+          top: rect.top + rect.height / 2,
+          left: rect.left - 10,
+        });
+      } else if (position === 'bottom') {
+        setCoords({
+          top: rect.bottom + 8,
+          left: rect.left + rect.width / 2,
+        });
+      } else {
+        setCoords({
+          top: rect.top - 8,
+          left: rect.left + rect.width / 2,
+        });
+      }
+    }
+    setIsVisible(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsVisible(false);
+  };
+
+  const transformMap = {
+    top: '-translate-x-1/2 -translate-y-full',
+    bottom: '-translate-x-1/2',
+    left: '-translate-x-full -translate-y-1/2',
+    right: '-translate-y-1/2',
+  };
 
   return (
     <div
-      className="relative inline-flex items-center"
-      onMouseEnter={() => setIsVisible(true)}
-      onMouseLeave={() => setIsVisible(false)}
-      onFocus={() => setIsVisible(true)}
-      onBlur={() => setIsVisible(false)}
+      ref={triggerRef}
+      className={cn('relative', containerClassName || 'inline-flex items-center')}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleMouseEnter}
+      onBlur={handleMouseLeave}
+      title={typeof content === 'string' ? content : undefined}
     >
       {children}
-      {isVisible && content && (
-        <div
-          className={cn(
-            'absolute z-50 px-2 py-1 text-[11px] font-medium text-popover-foreground bg-popover border border-border rounded-md shadow-md whitespace-nowrap pointer-events-none animate-in fade-in zoom-in-95 duration-100',
-            positions[position],
-            className
-          )}
-        >
-          {content}
-        </div>
-      )}
+      {isVisible &&
+        content &&
+        coords &&
+        createPortal(
+          <div
+            style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
+            className={cn(
+              'fixed z-[9999] px-2.5 py-1.5 text-xs font-semibold text-foreground bg-popover/95 backdrop-blur-md border border-border rounded-lg shadow-2xl whitespace-nowrap pointer-events-none transition-all animate-in fade-in zoom-in-95 duration-100 flex items-center gap-1.5',
+              transformMap[position],
+              className
+            )}
+          >
+            {content}
+          </div>,
+          document.body
+        )}
     </div>
-  )
+  );
 }

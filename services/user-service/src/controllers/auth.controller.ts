@@ -83,6 +83,21 @@ export class AuthController {
     return createSuccessResponse(tokens, requestId, undefined, correlationId);
   }
 
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'User sign out',
+    description: 'Revokes the supplied refresh token in user_db and clears active user session',
+  })
+  @SwaggerResponse({ status: 200, description: 'User signed out successfully' })
+  async logout(@Body() body: { refreshToken?: string }, @Req() req: Request) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+
+    const result = await this.authService.logout(body?.refreshToken);
+    return createSuccessResponse(result, requestId, undefined, correlationId);
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearer')

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { DataTable, Column } from '../../components/tables/DataTable'
 import { FilterBar } from '../../components/tables/FilterBar'
@@ -7,41 +7,28 @@ import { Select } from '../../components/ui/Select'
 import { CreateConsumerModal } from './CreateConsumerModal'
 import { ConsumerDetailsDrawer } from './ConsumerDetailsDrawer'
 import { Consumer } from '../../types/consumer.types'
-import { consumersApi } from '../../api/consumers.api'
 import { formatCompactNumber, formatPercent } from '../../utils/format'
 import { Users, Plus, Key, Eye, RefreshCw } from 'lucide-react'
+import { useConsumers } from './hooks/useConsumers'
 
 export function ConsumersScreen() {
-  const [consumers, setConsumers] = useState<Consumer[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [tierFilter, setTierFilter] = useState('ALL')
-
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [selectedConsumer, setSelectedConsumer] = useState<Consumer | null>(null)
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-
-  const loadConsumers = async () => {
-    setIsLoading(true)
-    try {
-      const data = await consumersApi.getConsumers()
-      setConsumers(data)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadConsumers()
-  }, [])
-
-  const filtered = consumers.filter((c) => {
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.email.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesTier = tierFilter === 'ALL' || c.tier === tierFilter
-    return matchesSearch && matchesTier
-  })
+  const {
+    consumers,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    tierFilter,
+    setTierFilter,
+    isCreateOpen,
+    setIsCreateOpen,
+    selectedConsumer,
+    isDetailsOpen,
+    filtered,
+    loadConsumers,
+    handleOpenConsumer,
+    handleCloseConsumer,
+    handleResetFilters,
+  } = useConsumers()
 
   const columns: Column<Consumer>[] = [
     {
@@ -111,10 +98,7 @@ export function ConsumersScreen() {
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground"
-          onClick={() => {
-            setSelectedConsumer(c)
-            setIsDetailsOpen(true)
-          }}
+          onClick={() => handleOpenConsumer(c)}
           title="Inspect Consumer"
         >
           <Eye className="w-4 h-4" />
@@ -146,10 +130,7 @@ export function ConsumersScreen() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Filter consumers by application or email..."
-        onReset={() => {
-          setSearchQuery('')
-          setTierFilter('ALL')
-        }}
+        onReset={handleResetFilters}
         onRefresh={loadConsumers}
         isRefreshing={isLoading}
       >
@@ -170,10 +151,7 @@ export function ConsumersScreen() {
         data={filtered}
         isLoading={isLoading}
         emptyMessage="No consumers found matching filters."
-        onRowClick={(c) => {
-          setSelectedConsumer(c)
-          setIsDetailsOpen(true)
-        }}
+        onRowClick={handleOpenConsumer}
       />
 
       {/* Create Consumer Modal */}
@@ -187,7 +165,7 @@ export function ConsumersScreen() {
       <ConsumerDetailsDrawer
         consumer={selectedConsumer}
         isOpen={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
+        onClose={handleCloseConsumer}
         onRefresh={loadConsumers}
       />
     </div>

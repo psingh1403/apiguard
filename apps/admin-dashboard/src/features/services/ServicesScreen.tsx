@@ -1,47 +1,32 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { FilterBar } from '../../components/tables/FilterBar'
 import { StatusIndicator } from '../../components/common/StatusIndicator'
 import { ServiceDetailsDrawer } from './ServiceDetailsDrawer'
-import { BackendService } from '../../types/service.types'
-import { servicesApi } from '../../api/services.api'
 import { formatCompactNumber, formatLatency, formatPercent, formatRelativeTime } from '../../utils/format'
-import { Server, Activity, Route as RouteIcon, Cpu, RefreshCw, LayoutGrid, List, ArrowRight } from 'lucide-react'
+import { Server, Activity, Route as RouteIcon, Cpu, LayoutGrid, List, ArrowRight } from 'lucide-react'
+import { useServices } from './hooks/useServices'
 
 export function ServicesScreen() {
-  const [services, setServices] = useState<BackendService[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('ALL')
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
-
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-
-  const loadServices = async () => {
-    setIsLoading(true)
-    try {
-      const data = await servicesApi.getServices()
-      setServices(data)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadServices()
-  }, [])
-
-  const filteredServices = services.filter((s) => {
-    const matchesQuery =
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.baseUrl.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter.toLowerCase()
-    return matchesQuery && matchesStatus
-  })
+  const {
+    services,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    statusFilter,
+    setStatusFilter,
+    viewMode,
+    setViewMode,
+    selectedServiceId,
+    isDetailsOpen,
+    filteredServices,
+    loadServices,
+    handleOpenDetails,
+    handleCloseDetails,
+    handleResetFilters,
+  } = useServices()
 
   return (
     <div className="space-y-6">
@@ -85,10 +70,7 @@ export function ServicesScreen() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Filter services by name, port, or URL..."
-        onReset={() => {
-          setSearchQuery('')
-          setStatusFilter('ALL')
-        }}
+        onReset={handleResetFilters}
         onRefresh={loadServices}
         isRefreshing={isLoading}
       />
@@ -100,10 +82,7 @@ export function ServicesScreen() {
             <Card
               key={service.id}
               hoverEffect
-              onClick={() => {
-                setSelectedServiceId(service.id)
-                setIsDetailsOpen(true)
-              }}
+              onClick={() => handleOpenDetails(service.id)}
               className="cursor-pointer flex flex-col justify-between"
             >
               <CardHeader className="pb-3">
@@ -182,10 +161,7 @@ export function ServicesScreen() {
               {filteredServices.map((service) => (
                 <tr
                   key={service.id}
-                  onClick={() => {
-                    setSelectedServiceId(service.id)
-                    setIsDetailsOpen(true)
-                  }}
+                  onClick={() => handleOpenDetails(service.id)}
                   className="hover:bg-muted/30 transition-colors cursor-pointer"
                 >
                   <td className="px-4 py-3.5 font-bold text-foreground font-sans">{service.name}</td>
@@ -198,7 +174,13 @@ export function ServicesScreen() {
                   <td className="px-4 py-3.5">{formatCompactNumber(service.requestsCount24h)}</td>
                   <td className="px-4 py-3.5">{service.activeRoutesCount}</td>
                   <td className="px-4 py-3.5 text-right">
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-primary" rightIcon={<ArrowRight className="w-3 h-3" />}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-primary"
+                      rightIcon={<ArrowRight className="w-3 h-3" />}
+                      onClick={() => handleOpenDetails(service.id)}
+                    >
                       Details
                     </Button>
                   </td>
@@ -213,7 +195,7 @@ export function ServicesScreen() {
       <ServiceDetailsDrawer
         serviceId={selectedServiceId}
         isOpen={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
+        onClose={handleCloseDetails}
       />
     </div>
   )

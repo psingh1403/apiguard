@@ -1,32 +1,16 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { StatusIndicator } from '../../components/common/StatusIndicator'
-import { ObservabilityTelemetry } from '../../types/observability.types'
-import { observabilityApi } from '../../api/observability.api'
 import { mockBackendServices } from '../../mocks/services.mock'
 import { formatCompactNumber, formatLatency, formatPercent } from '../../utils/format'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts'
 import { Activity, Server, Database, Layers, Radio, Cpu, HardDrive, RefreshCw, CheckCircle2 } from 'lucide-react'
+import { useObservability } from './hooks/useObservability'
 
 export function ObservabilityScreen() {
-  const [telemetry, setTelemetry] = useState<ObservabilityTelemetry | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  const loadTelemetry = async () => {
-    setIsLoading(true)
-    try {
-      const data = await observabilityApi.getTelemetry()
-      setTelemetry(data)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadTelemetry()
-  }, [])
+  const { telemetry, isLoading, loadTelemetry } = useObservability()
 
   if (isLoading || !telemetry) {
     return (

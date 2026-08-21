@@ -2,6 +2,7 @@ import { Controller, Get, Patch, Delete, Param, Body, Query, Req, UseGuards } fr
 import { ApiTags, ApiOperation, ApiResponse as SwaggerResponse, ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import { UserService } from '../services/user.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { CurrentUser } from '../decorators/current-user.decorator';
 import { createSuccessResponse } from '@apiguard/shared-utils';
 import type { Request } from 'express';
 
@@ -29,6 +30,37 @@ export class UserController {
     const correlationId = req.headers['x-correlation-id'] as string;
     const users = await this.userService.getAllUsers(parseInt(limit, 10), parseInt(offset, 10));
     return createSuccessResponse(users, requestId, undefined, correlationId);
+  }
+
+  @Get('me')
+  @ApiOperation({
+    summary: 'Get own user profile',
+    description: 'Retrieve authenticated user profile based on JWT sub claim',
+  })
+  @SwaggerResponse({ status: 200, description: 'Own user profile' })
+  async getMeProfile(@CurrentUser() user: any, @Req() req: Request) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+    const profile = await this.userService.getUserById(user?.id || (req as any).user?.id);
+    return createSuccessResponse(profile, requestId, undefined, correlationId);
+  }
+
+  @Patch('me')
+  @ApiOperation({
+    summary: 'Update own user profile',
+    description: 'Update firstName, lastName, phone for authenticated user',
+  })
+  @SwaggerResponse({ status: 200, description: 'Updated own user profile' })
+  async updateMeProfile(@CurrentUser() user: any, @Body() body: any, @Req() req: Request) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+    const userId = user?.id || (req as any).user?.id;
+    const updated = await this.userService.updateUser(userId, {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      phone: body.phone,
+    });
+    return createSuccessResponse(updated, requestId, undefined, correlationId);
   }
 
   @Get(':id')

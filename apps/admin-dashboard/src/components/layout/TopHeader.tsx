@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import React, { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Moon,
@@ -9,40 +9,44 @@ import {
   LogOut,
   Settings,
   Shield,
-  ExternalLink,
-} from 'lucide-react'
-import { useTheme } from '../../hooks/useTheme'
-import { useAuth } from '../../hooks/useAuth'
-import { EnvironmentBadge } from '../common/EnvironmentBadge'
-import { NotificationDropdown } from '../common/NotificationDropdown'
+  Laptop,
+  History,
+  Sliders,
+} from 'lucide-react';
+import { useTheme } from '../../hooks/useTheme';
+import { useAuth } from '../../hooks/useAuth';
+import { EnvironmentBadge } from '../common/EnvironmentBadge';
+import { NotificationDropdown } from '../common/NotificationDropdown';
 
 export interface TopHeaderProps {
-  onOpenMobileSidebar: () => void
-  onOpenCommandPalette: () => void
+  onOpenMobileSidebar: () => void;
+  onOpenCommandPalette: () => void;
 }
 
 export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHeaderProps) {
-  const { theme, toggleTheme } = useTheme()
-  const { user, logout } = useAuth()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
-  const userMenuRef = useRef<HTMLDivElement>(null)
+  const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-        setIsUserMenuOpen(false)
+        setIsUserMenuOpen(false);
       }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Page title generator from path
-  const pathName = location.pathname.replace('/', '')
+  const pathName = location.pathname.replace(/^\//, '');
   const titleMap: Record<string, string> = {
     dashboard: 'Overview Dashboard',
+    apis: 'API Catalog & Documentation',
+    'api-catalog': 'API Catalog & Documentation',
     routes: 'API Gateway Routes',
     services: 'Backend Microservices',
     analytics: 'API Traffic Analytics',
@@ -53,8 +57,21 @@ export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHead
     observability: 'Observability & System Health',
     alerts: 'Incident Alerts',
     settings: 'Gateway Settings',
-  }
-  const pageTitle = titleMap[pathName] || 'Dashboard'
+    account: 'Account & Security Center',
+    'account/profile': 'Account Profile',
+    'account/security': 'Security & Password',
+    'account/sessions': 'Active Device Sessions',
+    'account/activity': 'Account Activity Audit',
+    'account/notifications': 'Notification Dispatch',
+    'account/preferences': 'Platform Preferences',
+  };
+  const pageTitle = titleMap[pathName] || 'Dashboard';
+
+  const handleSignOut = async () => {
+    setIsUserMenuOpen(false);
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between h-14 px-4 sm:px-6 border-b border-border bg-card/85 backdrop-blur-md text-card-foreground select-none">
@@ -120,51 +137,102 @@ export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHead
             onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
             className="flex items-center gap-2 p-1 rounded-full hover:ring-2 hover:ring-primary/40 transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/20 text-primary border border-primary/30 font-semibold text-xs">
-              {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AG'}
+            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/20 text-primary border border-primary/30 font-semibold text-xs overflow-hidden">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              ) : user?.firstName && user?.lastName ? (
+                `${user.firstName[0]}${user.lastName[0]}`
+              ) : user?.name ? (
+                user.name.slice(0, 2).toUpperCase()
+              ) : (
+                'AG'
+              )}
             </div>
           </button>
 
           {isUserMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-card p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 text-card-foreground">
+            <div className="absolute right-0 mt-2 w-60 rounded-xl border border-border bg-card p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 text-card-foreground">
               <div className="px-3 py-2 border-b border-border mb-1">
                 <p className="text-xs font-semibold text-foreground truncate">{user?.name || 'Administrator'}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{user?.email || 'admin@apiguard.dev'}</p>
-                <span className="inline-block mt-1 text-[9px] font-mono px-1.5 py-0.2 rounded bg-primary/10 text-primary border border-primary/20">
-                  {user?.role || 'System Admin'}
+                <p className="text-[11px] text-muted-foreground truncate font-mono">{user?.email || 'admin@apiguard.dev'}</p>
+                <span className="inline-block mt-1 text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-primary/10 text-primary border border-primary/20">
+                  {user?.role || 'user'}
                 </span>
               </div>
 
               <div className="space-y-0.5">
                 <button
                   onClick={() => {
-                    setIsUserMenuOpen(false)
-                    navigate('/settings')
+                    setIsUserMenuOpen(false);
+                    navigate('/account/profile');
+                  }}
+                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5 text-primary" />
+                  <span>Profile & Identity</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    navigate('/account/security');
+                  }}
+                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <Shield className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Security & Password</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    navigate('/account/sessions');
+                  }}
+                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <Laptop className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Active Device Sessions</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    navigate('/account/activity');
+                  }}
+                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Activity & Audit Log</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    navigate('/account/preferences');
+                  }}
+                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <Sliders className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Account Preferences</span>
+                </button>
+
+                <div className="h-px bg-border my-1" />
+
+                <button
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    navigate('/settings');
                   }}
                   className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>Gateway Settings</span>
                 </button>
-                <button
-                  onClick={() => {
-                    setIsUserMenuOpen(false)
-                    navigate('/observability')
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                >
-                  <Shield className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Telemetry Health</span>
-                </button>
               </div>
 
               <div className="border-t border-border mt-1 pt-1">
                 <button
-                  onClick={() => {
-                    setIsUserMenuOpen(false)
-                    logout()
-                    navigate('/login')
-                  }}
+                  onClick={handleSignOut}
                   className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -176,5 +244,5 @@ export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHead
         </div>
       </div>
     </header>
-  )
+  );
 }

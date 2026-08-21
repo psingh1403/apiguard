@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { KpiCard } from '../../components/ui/Card';
 import { DataTable, Column } from '../../components/tables/DataTable';
@@ -8,45 +8,30 @@ import { Select } from '../../components/ui/Select';
 import { SecurityEventDrawer } from './SecurityEventDrawer';
 import { ApiKeysTab } from './ApiKeysTab';
 import { RbacTab } from './RbacTab';
-import { SecurityEvent, SecurityKPIs } from '../../types/security.types';
-import { securityApi } from '../../api/security.api';
+import { SecurityEvent } from '../../types/security.types';
 import { formatCompactNumber, formatPercent } from '../../utils/format';
 import { ShieldCheck, ShieldAlert, Key, Lock, Eye, AlertOctagon, RefreshCw, Users } from 'lucide-react';
+import { useSecurity } from './hooks/useSecurity';
 
 export function SecurityScreen() {
-  const [activeTab, setActiveTab] = useState<'keys' | 'rbac' | 'events'>('keys');
-  const [kpis, setKpis] = useState<SecurityKPIs | null>(null);
-  const [events, setEvents] = useState<SecurityEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [severityFilter, setSeverityFilter] = useState('ALL');
-
-  const [selectedEvent, setSelectedEvent] = useState<SecurityEvent | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    try {
-      const res = await securityApi.getSecurityData();
-      setKpis(res.kpis);
-      setEvents(res.events);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const filteredEvents = events.filter((e) => {
-    const matchesSearch =
-      e.eventName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.sourceIp.includes(searchQuery) ||
-      e.targetRoute.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesSeverity = severityFilter === 'ALL' || e.severity === severityFilter;
-    return matchesSearch && matchesSeverity;
-  });
+  const {
+    activeTab,
+    setActiveTab,
+    kpis,
+    events,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    severityFilter,
+    setSeverityFilter,
+    selectedEvent,
+    isDetailsOpen,
+    filteredEvents,
+    loadData,
+    handleOpenEvent,
+    handleCloseEvent,
+    handleResetFilters,
+  } = useSecurity();
 
   const columns: Column<SecurityEvent>[] = [
     {
@@ -118,10 +103,7 @@ export function SecurityScreen() {
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground"
-          onClick={() => {
-            setSelectedEvent(e);
-            setIsDetailsOpen(true);
-          }}
+          onClick={() => handleOpenEvent(e)}
         >
           <Eye className="w-4 h-4" />
         </Button>
@@ -235,10 +217,7 @@ export function SecurityScreen() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             searchPlaceholder="Search event, source IP, or route..."
-            onReset={() => {
-              setSearchQuery('');
-              setSeverityFilter('ALL');
-            }}
+            onReset={handleResetFilters}
             onRefresh={loadData}
             isRefreshing={isLoading}
           >
@@ -258,16 +237,13 @@ export function SecurityScreen() {
             data={filteredEvents}
             isLoading={isLoading}
             emptyMessage="No security events detected."
-            onRowClick={(e) => {
-              setSelectedEvent(e);
-              setIsDetailsOpen(true);
-            }}
+            onRowClick={handleOpenEvent}
           />
 
           <SecurityEventDrawer
             event={selectedEvent}
             isOpen={isDetailsOpen}
-            onClose={() => setIsDetailsOpen(false)}
+            onClose={handleCloseEvent}
           />
         </div>
       )}

@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React from 'react'
 import {
   Activity,
   Zap,
@@ -23,32 +22,19 @@ import { StatusIndicator } from '../../components/common/StatusIndicator'
 import { TrafficLineChart } from '../../components/charts/TrafficLineChart'
 import { StatusPieChart } from '../../components/charts/StatusPieChart'
 import { LatencyAreaChart } from '../../components/charts/LatencyAreaChart'
-import { dashboardApi, DashboardOverviewResponse } from '../../api/dashboard.api'
 import { formatCompactNumber, formatLatency, formatNumber, formatPercent } from '../../utils/format'
+import { useDashboard } from './hooks/useDashboard'
 
 export function DashboardScreen() {
-  const [timeRange, setTimeRange] = useState<'5m' | '1h' | '24h' | '7d'>('24h')
-  const [data, setData] = useState<DashboardOverviewResponse | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const navigate = useNavigate()
-
-  const loadData = async (range: string, isManualRefresh = false) => {
-    if (isManualRefresh) setIsRefreshing(true)
-    else setIsLoading(true)
-
-    try {
-      const res = await dashboardApi.getOverview(range)
-      setData(res)
-    } finally {
-      setIsLoading(false)
-      setIsRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData(timeRange)
-  }, [timeRange])
+  const {
+    timeRange,
+    setTimeRange,
+    data,
+    isLoading,
+    isRefreshing,
+    navigate,
+    loadData,
+  } = useDashboard()
 
   if (isLoading || !data) {
     return (

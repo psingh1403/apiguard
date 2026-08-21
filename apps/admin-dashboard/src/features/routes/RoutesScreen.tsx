@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { DataTable, Column } from '../../components/tables/DataTable'
 import { FilterBar } from '../../components/tables/FilterBar'
@@ -9,60 +9,36 @@ import { StatusIndicator } from '../../components/common/StatusIndicator'
 import { CreateRouteDrawer } from './CreateRouteDrawer'
 import { RouteDetailsDrawer } from './RouteDetailsDrawer'
 import { Route } from '../../types/route.types'
-import { routesApi } from '../../api/routes.api'
 import { mockBackendServices } from '../../mocks/services.mock'
 import { formatCompactNumber, formatLatency } from '../../utils/format'
 import { Plus, Route as RouteIcon, Eye, Trash2, Power } from 'lucide-react'
-import { useToast } from '../../hooks/useToast'
+import { useRoutes } from './hooks/useRoutes'
 
 export function RoutesScreen() {
-  const { showToast } = useToast()
-  const [routes, setRoutes] = useState<Route[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [methodFilter, setMethodFilter] = useState('ALL')
-  const [serviceFilter, setServiceFilter] = useState('ALL')
-  const [authFilter, setAuthFilter] = useState('ALL')
-  const [statusFilter, setStatusFilter] = useState('ALL')
-
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [selectedRoute, setSelectedRoute] = useState<Route | null>(null)
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-
-  const loadRoutes = async () => {
-    setIsLoading(true)
-    try {
-      const data = await routesApi.getRoutes({
-        search: searchQuery,
-        method: methodFilter,
-        serviceId: serviceFilter,
-        authType: authFilter,
-        enabled: statusFilter === 'ALL' ? undefined : statusFilter === 'ACTIVE',
-      })
-      setRoutes(data)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadRoutes()
-  }, [searchQuery, methodFilter, serviceFilter, authFilter, statusFilter])
-
-  const handleToggle = async (id: string, enabled: boolean) => {
-    await routesApi.toggleRoute(id, enabled)
-    showToast('info', 'Route Updated', `Route status toggled to ${enabled ? 'Active' : 'Disabled'}.`)
-    loadRoutes()
-    if (selectedRoute?.id === id) {
-      setSelectedRoute((prev) => (prev ? { ...prev, enabled } : null))
-    }
-  }
-
-  const handleDelete = async (id: string) => {
-    await routesApi.deleteRoute(id)
-    showToast('warning', 'Route Removed', 'Route configuration has been deleted.')
-    loadRoutes()
-  }
+  const {
+    routes,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    methodFilter,
+    setMethodFilter,
+    serviceFilter,
+    setServiceFilter,
+    authFilter,
+    setAuthFilter,
+    statusFilter,
+    setStatusFilter,
+    isCreateOpen,
+    setIsCreateOpen,
+    selectedRoute,
+    setSelectedRoute,
+    isDetailsOpen,
+    setIsDetailsOpen,
+    loadRoutes,
+    handleToggle,
+    handleDelete,
+    handleResetFilters,
+  } = useRoutes()
 
   const columns: Column<Route>[] = [
     {

@@ -1,44 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { FilterBar } from '../../components/tables/FilterBar';
 import { StatusIndicator } from '../../components/common/StatusIndicator';
 import { ApiDetailsDrawer } from './ApiDetailsDrawer';
-import { ApiDefinitionDto } from '@apiguard/shared-types';
-import { apisApi } from '../../api/apis.api';
-import { BookOpen, Shield, Globe, Play, ExternalLink, LayoutGrid, List, Key } from 'lucide-react';
+import { BookOpen, Shield, Play, ExternalLink, LayoutGrid, List, Key } from 'lucide-react';
+import { useApis } from './hooks/useApis';
 
 export function ApisScreen() {
-  const [apis, setApis] = useState<ApiDefinitionDto[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
-  const [selectedApi, setSelectedApi] = useState<ApiDefinitionDto | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-
-  const loadApis = async () => {
-    setIsLoading(true);
-    try {
-      const data = await apisApi.getApis();
-      setApis(data);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadApis();
-  }, []);
-
-  const filteredApis = apis.filter((api) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      api.name.toLowerCase().includes(q) ||
-      api.basePath.toLowerCase().includes(q) ||
-      (api.serviceName && api.serviceName.toLowerCase().includes(q))
-    );
-  });
+  const {
+    apis,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    viewMode,
+    setViewMode,
+    selectedApi,
+    isDrawerOpen,
+    filteredApis,
+    loadApis,
+    handleOpenApi,
+    handleCloseApi,
+    handleResetFilters,
+  } = useApis();
 
   return (
     <div className="space-y-6">
@@ -88,7 +73,7 @@ export function ApisScreen() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Filter APIs by name, path (/api/v1/...), or service..."
-        onReset={() => setSearchQuery('')}
+        onReset={handleResetFilters}
         onRefresh={loadApis}
         isRefreshing={isLoading}
       />
@@ -99,10 +84,7 @@ export function ApisScreen() {
             <Card
               key={api.id}
               hoverEffect
-              onClick={() => {
-                setSelectedApi(api);
-                setIsDrawerOpen(true);
-              }}
+              onClick={() => handleOpenApi(api)}
               className="cursor-pointer flex flex-col justify-between"
             >
               <CardHeader className="pb-3">
@@ -170,10 +152,7 @@ export function ApisScreen() {
               {filteredApis.map((api) => (
                 <tr
                   key={api.id}
-                  onClick={() => {
-                    setSelectedApi(api);
-                    setIsDrawerOpen(true);
-                  }}
+                  onClick={() => handleOpenApi(api)}
                   className="hover:bg-muted/30 transition-colors cursor-pointer"
                 >
                   <td className="px-4 py-3.5 font-bold text-foreground font-sans">{api.name}</td>
@@ -191,7 +170,13 @@ export function ApisScreen() {
                     )}
                   </td>
                   <td className="px-4 py-3.5 text-right">
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-primary" rightIcon={<Play className="w-3 h-3" />}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-primary"
+                      rightIcon={<Play className="w-3 h-3" />}
+                      onClick={() => handleOpenApi(api)}
+                    >
                       Explore
                     </Button>
                   </td>
@@ -205,7 +190,7 @@ export function ApisScreen() {
       <ApiDetailsDrawer
         api={selectedApi}
         isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseApi}
       />
     </div>
   );
