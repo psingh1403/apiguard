@@ -3,4 +3,5 @@ packages:
   - "services/*"
   - "packages/*"
 allowBuilds:
-  unrs-resolver: set this to true or false
+  '@scarf/scarf': false
+  unrs-resolver: true

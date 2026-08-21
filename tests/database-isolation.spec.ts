@@ -4,7 +4,7 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
   const host = process.env.POSTGRES_HOST || 'localhost';
   const port = parseInt(process.env.POSTGRES_PORT || '5432', 10);
 
-  it('1. User Service User (user_svc_user) can access user_db but is denied access to product_db and order_db', async () => {
+  it('1. User Service User (user_svc_user) can access user_db but is denied access to product_db, order_db, and api_management_db', async () => {
     // Should succeed on user_db
     const userPool = new Pool({
       host,
@@ -39,9 +39,20 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
     });
     await expect(invalidOrderPool.query('SELECT 1')).rejects.toThrow();
     await invalidOrderPool.end().catch(() => {});
+
+    // Must FAIL on api_management_db
+    const invalidApiMgmtPool = new Pool({
+      host,
+      port,
+      user: 'user_svc_user',
+      password: 'user_svc_pass_123',
+      database: 'api_management_db',
+    });
+    await expect(invalidApiMgmtPool.query('SELECT 1')).rejects.toThrow();
+    await invalidApiMgmtPool.end().catch(() => {});
   });
 
-  it('2. Product Service User (product_svc_user) can access product_db but is denied access to user_db and order_db', async () => {
+  it('2. Product Service User (product_svc_user) can access product_db but is denied access to user_db, order_db, and api_management_db', async () => {
     // Should succeed on product_db
     const productPool = new Pool({
       host,
@@ -76,9 +87,20 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
     });
     await expect(invalidOrderPool.query('SELECT 1')).rejects.toThrow();
     await invalidOrderPool.end().catch(() => {});
+
+    // Must FAIL on api_management_db
+    const invalidApiMgmtPool = new Pool({
+      host,
+      port,
+      user: 'product_svc_user',
+      password: 'product_svc_pass_123',
+      database: 'api_management_db',
+    });
+    await expect(invalidApiMgmtPool.query('SELECT 1')).rejects.toThrow();
+    await invalidApiMgmtPool.end().catch(() => {});
   });
 
-  it('3. Order Service User (order_svc_user) can access order_db but is denied access to user_db and product_db', async () => {
+  it('3. Order Service User (order_svc_user) can access order_db but is denied access to user_db, product_db, and api_management_db', async () => {
     // Should succeed on order_db
     const orderPool = new Pool({
       host,
@@ -113,9 +135,68 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
     });
     await expect(invalidProductPool.query('SELECT 1')).rejects.toThrow();
     await invalidProductPool.end().catch(() => {});
+
+    // Must FAIL on api_management_db
+    const invalidApiMgmtPool = new Pool({
+      host,
+      port,
+      user: 'order_svc_user',
+      password: 'order_svc_pass_123',
+      database: 'api_management_db',
+    });
+    await expect(invalidApiMgmtPool.query('SELECT 1')).rejects.toThrow();
+    await invalidApiMgmtPool.end().catch(() => {});
   });
 
-  it('4. Schema and seed validation: Tables belong strictly to their owning databases', async () => {
+  it('4. API Management User (api_mgmt_user) can access api_management_db but is denied access to user_db, product_db, and order_db', async () => {
+    // Should succeed on api_management_db
+    const apiMgmtPool = new Pool({
+      host,
+      port,
+      user: 'api_mgmt_user',
+      password: 'api_mgmt_pass_123',
+      database: 'api_management_db',
+    });
+    const apiMgmtDbRes = await apiMgmtPool.query('SELECT current_database(), current_user');
+    expect(apiMgmtDbRes.rows[0].current_database).toBe('api_management_db');
+    expect(apiMgmtDbRes.rows[0].current_user).toBe('api_mgmt_user');
+    await apiMgmtPool.end();
+
+    // Must FAIL on user_db
+    const invalidUserPool = new Pool({
+      host,
+      port,
+      user: 'api_mgmt_user',
+      password: 'api_mgmt_pass_123',
+      database: 'user_db',
+    });
+    await expect(invalidUserPool.query('SELECT 1')).rejects.toThrow();
+    await invalidUserPool.end().catch(() => {});
+
+    // Must FAIL on product_db
+    const invalidProductPool = new Pool({
+      host,
+      port,
+      user: 'api_mgmt_user',
+      password: 'api_mgmt_pass_123',
+      database: 'product_db',
+    });
+    await expect(invalidProductPool.query('SELECT 1')).rejects.toThrow();
+    await invalidProductPool.end().catch(() => {});
+
+    // Must FAIL on order_db
+    const invalidOrderPool = new Pool({
+      host,
+      port,
+      user: 'api_mgmt_user',
+      password: 'api_mgmt_pass_123',
+      database: 'order_db',
+    });
+    await expect(invalidOrderPool.query('SELECT 1')).rejects.toThrow();
+    await invalidOrderPool.end().catch(() => {});
+  });
+
+  it('5. Schema and seed validation: Tables belong strictly to their owning databases', async () => {
     const adminPool = new Pool({
       host,
       port,
@@ -138,6 +219,11 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
       .query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
     const orderTableNames = orderDbTables.rows.map((r) => r.tablename).sort();
     expect(orderTableNames).toEqual(['order_items', 'order_status_history', 'orders']);
+
+    const apiMgmtDbTables = await new Pool({ host, port, user: 'postgres', password: 'postgres', database: 'api_management_db' })
+      .query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
+    const apiMgmtTableNames = apiMgmtDbTables.rows.map((r) => r.tablename).sort();
+    expect(apiMgmtTableNames).toEqual(['api_keys', 'api_policies', 'api_versions', 'apis', 'services']);
 
     await adminPool.end();
   });

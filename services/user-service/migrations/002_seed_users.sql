@@ -14,11 +14,11 @@ ON CONFLICT (name) DO NOTHING;
 -- Insert Users (Password: Password123! hashed with bcrypt)
 INSERT INTO users (id, first_name, last_name, email, password_hash, phone, status, email_verified)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'Pushpendra', 'Singh', 'admin@apiguard.dev', '$2b$10$epR4QvA76ZgN1lM7rP6gse4c4l7Y1yN56H7g4F8u1I9o8E6r2K3uW', '+1-555-0101', 'active', true),
-    ('a0000000-0000-0000-0000-000000000002', 'Sarah', 'Connor', 'operator@apiguard.dev', '$2b$10$epR4QvA76ZgN1lM7rP6gse4c4l7Y1yN56H7g4F8u1I9o8E6r2K3uW', '+1-555-0102', 'active', true),
-    ('a0000000-0000-0000-0000-000000000003', 'Dave', 'DevOps', 'developer@apiguard.dev', '$2b$10$epR4QvA76ZgN1lM7rP6gse4c4l7Y1yN56H7g4F8u1I9o8E6r2K3uW', '+1-555-0103', 'active', true),
-    ('a0000000-0000-0000-0000-000000000004', 'Alex', 'Smith', 'alex.smith@example.com', '$2b$10$epR4QvA76ZgN1lM7rP6gse4c4l7Y1yN56H7g4F8u1I9o8E6r2K3uW', '+1-555-0104', 'active', true),
-    ('a0000000-0000-0000-0000-000000000005', 'Maria', 'Garcia', 'maria.garcia@example.com', '$2b$10$epR4QvA76ZgN1lM7rP6gse4c4l7Y1yN56H7g4F8u1I9o8E6r2K3uW', '+1-555-0105', 'active', true)
+    ('a0000000-0000-0000-0000-000000000001', 'Pushpendra', 'Singh', 'admin@apiguard.dev', '$2a$10$.olheZ83ykjzvb4cjdSV8OaK82GQzAMauiP/8L1hexKyod8X8f6Q2', '+1-555-0101', 'active', true),
+    ('a0000000-0000-0000-0000-000000000002', 'Sarah', 'Connor', 'operator@apiguard.dev', '$2a$10$.olheZ83ykjzvb4cjdSV8OaK82GQzAMauiP/8L1hexKyod8X8f6Q2', '+1-555-0102', 'active', true),
+    ('a0000000-0000-0000-0000-000000000003', 'Dave', 'DevOps', 'developer@apiguard.dev', '$2a$10$.olheZ83ykjzvb4cjdSV8OaK82GQzAMauiP/8L1hexKyod8X8f6Q2', '+1-555-0103', 'active', true),
+    ('a0000000-0000-0000-0000-000000000004', 'Alex', 'Smith', 'alex.smith@example.com', '$2a$10$.olheZ83ykjzvb4cjdSV8OaK82GQzAMauiP/8L1hexKyod8X8f6Q2', '+1-555-0104', 'active', true),
+    ('a0000000-0000-0000-0000-000000000005', 'Maria', 'Garcia', 'maria.garcia@example.com', '$2a$10$.olheZ83ykjzvb4cjdSV8OaK82GQzAMauiP/8L1hexKyod8X8f6Q2', '+1-555-0105', 'active', true)
 ON CONFLICT (email) DO NOTHING;
 
 -- Link Users to Roles

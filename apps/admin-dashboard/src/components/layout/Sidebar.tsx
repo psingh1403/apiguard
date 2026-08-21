@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Route as RouteIcon,
   Server,
+  BookOpen,
   BarChart3,
   FileText,
   ShieldAlert,
@@ -47,6 +48,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
     {
       title: 'GATEWAY',
       items: [
+        { label: 'API Catalog', path: '/apis', icon: BookOpen, badge: '9' },
         { label: 'Routes', path: '/routes', icon: RouteIcon, badge: '34' },
         { label: 'Services', path: '/services', icon: Server, badge: '6' },
       ],

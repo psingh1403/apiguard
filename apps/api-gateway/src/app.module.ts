@@ -3,15 +3,28 @@ import { RedisRateLimiterService } from './rate-limit/redis-rate-limiter.service
 import { ProxyService } from './proxy/proxy.service';
 import { GatewayController } from './proxy/gateway.controller';
 import { HealthController } from './controllers/health.controller';
+import { CatalogController } from './catalog/catalog.controller';
+import { UnifiedCatalogService } from './catalog/unified-catalog.service';
 import { JwtAuthGuard } from './authentication/jwt-auth.guard';
+import { ApiKeyAuthGuard } from './authentication/api-key.guard';
+import { UnifiedAuthGuard } from './authentication/unified-auth.guard';
+import { RbacGuard } from './authorization/rbac.guard';
 import { generateRequestId, generateCorrelationId } from '@apiguard/shared-utils';
 import { httpRequestsTotal, httpRequestDurationSeconds } from '@apiguard/shared-observability';
 import { Request, Response, NextFunction } from 'express';
 
 @Module({
   imports: [],
-  controllers: [HealthController, GatewayController],
-  providers: [RedisRateLimiterService, ProxyService, JwtAuthGuard],
+  controllers: [HealthController, CatalogController, GatewayController],
+  providers: [
+    RedisRateLimiterService,
+    ProxyService,
+    UnifiedCatalogService,
+    JwtAuthGuard,
+    ApiKeyAuthGuard,
+    UnifiedAuthGuard,
+    RbacGuard,
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

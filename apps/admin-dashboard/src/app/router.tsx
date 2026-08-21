@@ -5,6 +5,7 @@ import { LoginScreen } from '../features/auth/LoginScreen'
 import { DashboardScreen } from '../features/dashboard/DashboardScreen'
 import { RoutesScreen } from '../features/routes/RoutesScreen'
 import { ServicesScreen } from '../features/services/ServicesScreen'
+import { ApisScreen } from '../features/apis/ApisScreen'
 import { AnalyticsScreen } from '../features/analytics/AnalyticsScreen'
 import { LogsScreen } from '../features/logs/LogsScreen'
 import { RateLimitsScreen } from '../features/rate-limits/RateLimitsScreen'
@@ -43,6 +44,14 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: <DashboardScreen />,
+      },
+      {
+        path: 'apis',
+        element: <ApisScreen />,
+      },
+      {
+        path: 'api-catalog',
+        element: <ApisScreen />,
       },
       {
         path: 'routes',

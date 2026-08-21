@@ -1,6 +1,6 @@
-# APIGuard — Microservices Architecture Platform with Database-per-Service
+# APIGuard — Microservices Architecture Platform & API Platform Foundation
 
-APIGuard is a production-grade API Gateway & Microservices Platform built with **TypeScript**, **NestJS**, **PostgreSQL**, **Redis**, **RabbitMQ**, **Prometheus**, **Grafana**, and **Loki**.
+APIGuard is a production-grade API Gateway & Microservices Platform built with **TypeScript**, **NestJS**, **PostgreSQL**, **Redis**, **RabbitMQ**, **Prometheus**, **Grafana**, and **Loki**, featuring a complete API Management & Foundation Layer.
 
 ---
 
@@ -10,19 +10,23 @@ APIGuard enforces a strict **Database-per-Service** pattern. Each microservice e
 
 ```mermaid
 graph TD
-    Client[Web / Mobile Clients & Admin Dashboard] -->|HTTP / JSON| Gateway[API Gateway :3000]
+    Client[Web / Mobile Clients & React Admin Dashboard] -->|HTTP / JSON| Gateway[API Gateway :3000]
 
-    subgraph "Edge Infrastructure"
-        Gateway -->|Sliding Window Counter| Redis[(Redis :6379)]
-        Gateway -->|Reverse Proxy / Auth| UserSvc[User Service :3001]
-        Gateway -->|Reverse Proxy| ProductSvc[Product Service :3002]
-        Gateway -->|Reverse Proxy| OrderSvc[Order Service :3003]
+    subgraph "Edge & Documentation"
+        Gateway -->|Unified Catalog & Swagger UI| SwaggerDoc[/docs & /api/catalog/openapi.json]
+        Gateway -->|Distributed Sliding Window| Redis[(Redis :6379)]
     end
 
     subgraph "Microservices & Private Databases"
+        Gateway -->|Reverse Proxy / Auth| UserSvc[User Service :3001]
+        Gateway -->|Reverse Proxy| ProductSvc[Product Service :3002]
+        Gateway -->|Reverse Proxy| OrderSvc[Order Service :3003]
+        Gateway -->|Reverse Proxy / API Mgmt| ApiMgmtSvc[API Management Service :3004]
+
         UserSvc -->|user_svc_user| UserDB[(PostgreSQL: user_db)]
         ProductSvc -->|product_svc_user| ProductDB[(PostgreSQL: product_db)]
         OrderSvc -->|order_svc_user| OrderDB[(PostgreSQL: order_db)]
+        ApiMgmtSvc -->|api_mgmt_user| ApiMgmtDB[(PostgreSQL: api_management_db)]
     end
 
     subgraph "Synchronous Resilient REST"
@@ -43,6 +47,7 @@ graph TD
         Prometheus -.->|Scrapes /metrics| UserSvc
         Prometheus -.->|Scrapes /metrics| ProductSvc
         Prometheus -.->|Scrapes /metrics| OrderSvc
+        Prometheus -.->|Scrapes /metrics| ApiMgmtSvc
         Grafana[Grafana :3005] --> Prometheus
         Loki[Loki :3100] --> Grafana
     end
@@ -56,85 +61,90 @@ graph TD
 
 | Service | Database Name | Scoped User | Password | Allowed Access | Disallowed Access |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **User Service** | `user_db` | `user_svc_user` | `user_svc_pass_123` | `user_db` only | `product_db`, `order_db` (**DENIED**) |
-| **Product Service** | `product_db` | `product_svc_user` | `product_svc_pass_123` | `product_db` only | `user_db`, `order_db` (**DENIED**) |
-| **Order Service** | `order_db` | `order_svc_user` | `order_svc_pass_123` | `order_db` only | `user_db`, `product_db` (**DENIED**) |
+| **User Service** | `user_db` | `user_svc_user` | `user_svc_pass_123` | `user_db` only | `product_db`, `order_db`, `api_management_db` (**DENIED**) |
+| **Product Service** | `product_db` | `product_svc_user` | `product_svc_pass_123` | `product_db` only | `user_db`, `order_db`, `api_management_db` (**DENIED**) |
+| **Order Service** | `order_db` | `order_svc_user` | `order_svc_pass_123` | `order_db` only | `user_db`, `product_db`, `api_management_db` (**DENIED**) |
+| **API Management** | `api_management_db` | `api_mgmt_user` | `api_mgmt_pass_123` | `api_management_db` only | `user_db`, `product_db`, `order_db` (**DENIED**) |
 | **Superuser / Admin** | `postgres` | `postgres` | `postgres` | Maintenance | For DB admin tools |
 
-> **PostgreSQL Isolation Enforcement**: Default `PUBLIC` database connection permissions have been revoked (`REVOKE CONNECT ON DATABASE ... FROM PUBLIC`). Connecting to `product_db` with `user_svc_user` or to `user_db` with `order_svc_user` results in an immediate PostgreSQL rejection (`FATAL: permission denied`).
+> **PostgreSQL Isolation Enforcement**: Default `PUBLIC` database connection permissions have been revoked (`REVOKE CONNECT ON DATABASE ... FROM PUBLIC`). Connecting across database boundaries results in an immediate PostgreSQL rejection (`FATAL: permission denied`).
 
 ---
 
-## 🖥️ 3. Direct PostgreSQL Database GUI Tools
+## 📖 3. Interactive OpenAPI / Swagger Documentation
+
+Every microservice exposes its own dedicated Swagger UI and OpenAPI schema, in addition to the Gateway's Unified Platform Catalog:
+
+| Service | Swagger UI | Raw OpenAPI JSON | Description |
+| :--- | :--- | :--- | :--- |
+| **API Gateway (Unified Catalog)** | [http://localhost:3000/docs](http://localhost:3000/docs) | `http://localhost:3000/api/catalog/openapi.json` | Aggregated multi-service documentation |
+| **User Service** | [http://localhost:3001/docs](http://localhost:3001/docs) | `http://localhost:3001/openapi.json` | Authentication, tokens, users |
+| **Product Service** | [http://localhost:3002/docs](http://localhost:3002/docs) | `http://localhost:3002/openapi.json` | Catalog, inventory, categories |
+| **Order Service** | [http://localhost:3003/docs](http://localhost:3003/docs) | `http://localhost:3003/openapi.json` | Orders, checkout, status audit |
+| **API Management Service** | [http://localhost:3004/docs](http://localhost:3004/docs) | `http://localhost:3004/openapi.json` | Services, APIs, API keys, versions |
+
+---
+
+## 🔑 4. API Key & Dual Authentication
+
+APIGuard supports dual authentication at the API Gateway:
+1. **JWT Bearer Token**: `Authorization: Bearer <token>`
+2. **Hashed API Key**: `X-API-Key: ag_live_...`
+
+### Security Guarantees:
+- **Zero Raw Secret Persistence**: API Key secrets are never stored in plain text. Only the SHA-256 hash (`key_hash`) and masked prefix (`ag_live_xxxx...`) are saved in `api_management_db`.
+- **Display Once**: The full key secret is returned strictly once upon creation or rotation.
+- **Instant Revocation & Rotation**: Revoking a key immediately invalidates incoming gateway traffic.
+
+---
+
+## 🛡️ 5. Role-Based Access Control (RBAC)
+
+APIGuard enforces strict role-based and scope-based permissions:
+
+| Role | Description | Key Permissions |
+| :--- | :--- | :--- |
+| **admin** | Full platform root access | `*` (All API, Service, API Key, User, Audit capabilities) |
+| **operator** | Operational management | `api:read`, `api:update`, `service:read`, `service:update`, `api-key:read`, `api-key:create`, `api-key:revoke` |
+| **auditor** | Security and compliance audit | `api:read`, `service:read`, `api-key:read`, `audit:read`, `analytics:read` |
+| **user** | End-user consumer | `user:read`, `user:update` |
+
+---
+
+## 🖥️ 6. Direct PostgreSQL Database GUI Tools
 
 APIGuard includes built-in web-based database management tools ready to connect immediately:
 
 ### A. PgWeb (Lightweight Single-Click UI)
 - **URL**: [http://localhost:8081](http://localhost:8081)
-- **Scheme**: `Standard Connection`
-- **Host**: `postgres` (or `localhost` if connecting from host machine)
+- **Host**: `postgres` (or `localhost` from host)
 - **Port**: `5432`
-- **User / Password**:
-  - For `user_db`: `user_svc_user` / `user_svc_pass_123`
-  - For `product_db`: `product_svc_user` / `product_svc_pass_123`
-  - For `order_db`: `order_svc_user` / `order_svc_pass_123`
-  - For superuser (all DBs): `postgres` / `postgres`
+- **Users**: `user_svc_user`, `product_svc_user`, `order_svc_user`, `api_mgmt_user`, or `postgres`
 
 ### B. Adminer (Full-Featured Multi-DB Tool)
 - **URL**: [http://localhost:8080](http://localhost:8080)
 - **System**: `PostgreSQL`
 - **Server**: `postgres` (or `localhost`)
-- **Username / Password / Database**: Connect with any service user and database listed above.
-
-### C. pgAdmin 4 / DBeaver / TablePlus Guide
-Connect with the following parameters:
-- **Host**: `localhost`
-- **Port**: `5432`
-- **Maintenance Database**: `user_db`, `product_db`, or `order_db`
-- **Username / Password**: Service credentials or `postgres` / `postgres`
 
 ---
 
-## 📊 4. Database Schemas
+## ⚡ 7. Order Flow & Event-Driven Saga
 
-### `user_db` (Owned exclusively by User Service)
-- **`users`**: `id` (UUID PK), `email` (VARCHAR UNIQUE), `password_hash` (TEXT), `first_name`, `last_name`, `status` (`active`, `inactive`, `suspended`, `deactivated`), `email_verified` (BOOL), `created_at`, `updated_at`.
-- **`roles`**: `id` (UUID PK), `name` (`admin`, `operator`, `auditor`, `user`), `description`, `created_at`.
-- **`user_roles`**: `user_id` (FK), `role_id` (FK), `assigned_at`.
-- **`refresh_tokens`**: `id` (UUID PK), `user_id` (FK), `token_hash`, `expires_at`, `is_revoked`, `created_at`.
-- **`login_attempts`**: `id` (UUID PK), `email`, `ip_address`, `successful` (BOOL), `attempted_at`.
-
-### `product_db` (Owned exclusively by Product Service)
-- **`categories`**: `id` (UUID PK), `name` (VARCHAR), `slug` (VARCHAR UNIQUE), `created_at`, `updated_at`.
-- **`products`**: `id` (UUID PK), `category_id` (FK categories), `name` (VARCHAR), `slug` (VARCHAR UNIQUE), `description`, `sku` (VARCHAR UNIQUE), `price` (NUMERIC 12,2), `currency` (VARCHAR), `status` (`draft`, `active`, `archived`, `out_of_stock`), `created_at`, `updated_at`.
-- **`inventory`**: `id` (UUID PK), `product_id` (FK products UNIQUE), `available_qty` (INT >= 0), `reserved_qty` (INT >= 0), `created_at`, `updated_at`.
-- **`product_prices`**: `id` (UUID PK), `product_id` (FK products), `price`, `currency`, `effective_date`.
-
-### `order_db` (Owned exclusively by Order Service)
-- **`orders`**: `id` (UUID PK), `order_number` (VARCHAR UNIQUE), `user_id` (UUID - **logical reference only, no cross-database foreign key**), `status` (`PENDING`, `CONFIRMED`, `PAID`, `SHIPPED`, `CANCELLED`, `FAILED`), `total_amount` (NUMERIC 12,2), `currency`, `shipping_address`, `created_at`, `updated_at`.
-- **`order_items`**: `id` (UUID PK), `order_id` (FK orders), `product_id` (UUID - **logical reference only**), `product_name` (VARCHAR snapshot), `quantity` (INT > 0), `unit_price` (NUMERIC snapshot), `total_price` (NUMERIC), `created_at`.
-- **`order_status_history`**: `id` (UUID PK), `order_id` (FK orders), `old_status`, `new_status`, `changed_at`, `changed_by` (audit trail).
-
----
-
-## ⚡ 5. Order Flow & Event-Driven Architecture
-
-When an order is created:
 1. **API Gateway** intercepts `POST /api/v1/orders`, enforces Redis distributed rate limiting, injects `x-request-id` and `x-correlation-id`, and forwards to **Order Service**.
 2. **Order Service** verifies user state by calling `GET /api/v1/users/:id` on **User Service** via `ResilientHttpClient` (with circuit breaker & retries).
 3. **Order Service** verifies product state and current prices by calling `GET /api/v1/products/:id` on **Product Service**.
-4. **Order Service** saves order in `order_db` in `PENDING` state with snapshot line items and price locks inside a local transaction.
+4. **Order Service** saves order in `order_db` in `PENDING` state inside a local transaction.
 5. **Order Service** publishes `OrderCreated` domain event to the `apiguard.events` topic exchange on **RabbitMQ**.
 6. **Product Service** consumes `OrderCreated` event, locks inventory rows using atomic `SELECT FOR UPDATE`, and attempts reservation:
    - If stock is available: reserves stock and publishes `inventory.reserved` event.
    - If stock is insufficient: publishes `inventory.failed` event with failure reasons.
 7. **Order Service** consumes inventory events:
-   - On `inventory.reserved`: transitions order status to `CONFIRMED` and logs to `order_status_history`.
+   - On `inventory.reserved`: transitions order status to `CONFIRMED`.
    - On `inventory.failed`: transitions order status to `CANCELLED` / `FAILED`.
 
 ---
 
-## 🚀 6. Quickstart Guide
+## 🚀 8. Quickstart Guide
 
 ### Prerequisites
 - Node.js >= 20
@@ -145,7 +155,7 @@ When an order is created:
 ```bash
 docker compose up -d
 ```
-This starts PostgreSQL (with `user_db`, `product_db`, `order_db`), Redis, RabbitMQ, Prometheus, Grafana, Loki, PgWeb, and Adminer.
+This starts PostgreSQL (with `user_db`, `product_db`, `order_db`, `api_management_db`), Redis, RabbitMQ, Prometheus, Grafana, Loki, PgWeb, and Adminer.
 
 ### 2. Install Dependencies & Build Workspace
 ```bash
@@ -155,17 +165,17 @@ pnpm build
 
 ### 3. Run Independent Migrations and Seeds
 ```bash
-# Run User Service migrations and seeds on user_db
-pnpm --filter user-service db:migrate
-pnpm --filter user-service db:seed
+# User Service (user_db)
+pnpm --filter user-service db:migrate && pnpm --filter user-service db:seed
 
-# Run Product Service migrations and seeds on product_db
-pnpm --filter product-service db:migrate
-pnpm --filter product-service db:seed
+# Product Service (product_db)
+pnpm --filter product-service db:migrate && pnpm --filter product-service db:seed
 
-# Run Order Service migrations and seeds on order_db
-pnpm --filter order-service db:migrate
-pnpm --filter order-service db:seed
+# Order Service (order_db)
+pnpm --filter order-service db:migrate && pnpm --filter order-service db:seed
+
+# API Management Service (api_management_db)
+pnpm --filter api-management-service db:migrate && pnpm --filter api-management-service db:seed
 ```
 
 ### 4. Run Automated Database Isolation & Unit Tests
@@ -184,75 +194,21 @@ pnpm dev
 
 ---
 
-## 📡 7. API Endpoints & Sample Workflows
+## 📡 9. Summary of Platform Services & Ports
 
-### Authentication & Users (`user-service`)
-```bash
-# Register User
-curl -X POST http://localhost:3000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"developer@apiguard.dev","password":"Password123!","firstName":"Jane","lastName":"Doe"}'
-
-# Login
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"developer@apiguard.dev","password":"Password123!"}'
-
-# Get User Profile
-curl -X GET http://localhost:3000/api/v1/users/a0000000-0000-0000-0000-000000000004
-```
-
-### Products & Catalog (`product-service`)
-```bash
-# List Products
-curl -X GET http://localhost:3000/api/v1/products
-
-# Get Product Details
-curl -X GET http://localhost:3000/api/v1/products/f0000000-0000-0000-0000-000000000001
-
-# Check Product Inventory
-curl -X GET http://localhost:3000/api/v1/inventory/f0000000-0000-0000-0000-000000000001
-```
-
-### Orders & Saga Workflow (`order-service`)
-```bash
-# Place an Order (triggers cross-service validation & RabbitMQ inventory reservation)
-curl -X POST http://localhost:3000/api/v1/orders \
-  -H "Content-Type: application/json" \
-  -H "x-user-id: a0000000-0000-0000-0000-000000000004" \
-  -d '{
-    "items": [
-      { "productId": "f0000000-0000-0000-0000-000000000002", "quantity": 1 }
-    ],
-    "shippingAddress": "100 Tech Blvd, Silicon Valley, CA"
-  }'
-
-# Get Order by ID
-curl -X GET http://localhost:3000/api/v1/orders/10000000-0000-0000-0000-000000000001
-```
-
-### Observability & Health
-- **API Gateway Metrics**: `http://localhost:3000/metrics`
-- **User Service Metrics**: `http://localhost:3001/metrics`
-- **Product Service Metrics**: `http://localhost:3002/metrics`
-- **Order Service Metrics**: `http://localhost:3003/metrics`
-- **Prometheus Dashboard**: `http://localhost:9090`
-- **Grafana Dashboards**: `http://localhost:3005` (admin / admin)
-- **RabbitMQ Management**: `http://localhost:15672` (guest / guest)
-- **PgWeb**: `http://localhost:8081`
-- **Adminer**: `http://localhost:8080`
-
----
-
-## 🔒 Security & Architecture Compliance Check
-
-- [x] Strict Database-per-Service (`user_db`, `product_db`, `order_db`)
-- [x] Dedicated scoped database users (`user_svc_user`, `product_svc_user`, `order_svc_user`)
-- [x] Revoked `PUBLIC` connection rights to enforce database isolation
-- [x] Independent migration and seed runners per service
-- [x] Zero cross-database foreign keys
-- [x] Resilient REST clients with circuit breaker and retries for synchronous validation
-- [x] RabbitMQ asynchronous event pub/sub topic exchange (`apiguard.events`)
-- [x] Correlation ID & Request ID propagation across gateway, HTTP clients, and event bus
-- [x] Distributed Redis sliding-window rate limiting
-- [x] Automated isolation test suite (`tests/database-isolation.spec.ts`)
+| Service | Port | Database | Primary Role |
+| :--- | :--- | :--- | :--- |
+| **API Gateway** | `3000` | N/A (Redis Cache) | Reverse proxy, rate limiting, JWT/API-key auth, Swagger UI `/docs` |
+| **User Service** | `3001` | `user_db` | Identity, JWT authentication, user profile |
+| **Product Service** | `3002` | `product_db` | Product catalog, pricing, atomic inventory |
+| **Order Service** | `3003` | `order_db` | Orders, status auditing, Saga orchestration |
+| **API Management** | `3004` | `api_management_db` | Service Registry, API Registry, API Keys, Versioning |
+| **Admin Dashboard** | `5173` | React / Vite | Interactive Catalog, Try-It-Out, API Keys, RBAC, Metrics |
+| **PostgreSQL** | `5432` | 4 Isolated DBs | Relational database cluster |
+| **Redis** | `6379` | In-Memory | Distributed sliding-window rate limiting |
+| **RabbitMQ** | `5672` (`15672`) | Message Broker | Asynchronous domain event bus |
+| **Prometheus** | `9090` | Time-Series DB | Metrics scraping from all microservices |
+| **Grafana** | `3005` | Dashboard | Visual platform telemetry & dashboards |
+| **Loki** | `3100` | Log Aggregator | Centralized structured log streaming |
+| **PgWeb** | `8081` | Web GUI | Direct web table browser |
+| **Adminer** | `8080` | Web GUI | Multi-database management |

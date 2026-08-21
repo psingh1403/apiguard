@@ -23,6 +23,7 @@ export const GatewayConfigSchema = BaseConfigSchema.extend({
   USER_SERVICE_URL: z.string().default('http://localhost:3001'),
   PRODUCT_SERVICE_URL: z.string().default('http://localhost:3002'),
   ORDER_SERVICE_URL: z.string().default('http://localhost:3003'),
+  API_MANAGEMENT_SERVICE_URL: z.string().default('http://localhost:3004'),
 });
 
 export const UserServiceConfigSchema = BaseConfigSchema.extend({
@@ -51,11 +52,21 @@ export const OrderServiceConfigSchema = BaseConfigSchema.extend({
   PRODUCT_SERVICE_URL: z.string().default('http://localhost:3002'),
 });
 
+export const ApiManagementConfigSchema = BaseConfigSchema.extend({
+  PORT: z.coerce.number().default(3004),
+  SERVICE_NAME: z.string().default('api-management-service'),
+  DATABASE_URL: z.string().default('postgresql://api_mgmt_user:api_mgmt_pass_123@localhost:5432/api_management_db?schema=public'),
+  REDIS_URL: z.string().default('redis://localhost:6379'),
+  RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+  JWT_SECRET: z.string().default('super_secret_apiguard_jwt_development_key_change_in_production_32chars'),
+});
+
 export type BaseConfig = z.infer<typeof BaseConfigSchema>;
 export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;
 export type UserServiceConfig = z.infer<typeof UserServiceConfigSchema>;
 export type ProductServiceConfig = z.infer<typeof ProductServiceConfigSchema>;
 export type OrderServiceConfig = z.infer<typeof OrderServiceConfigSchema>;
+export type ApiManagementConfig = z.infer<typeof ApiManagementConfigSchema>;
 
 export function loadGatewayConfig(env = process.env): GatewayConfig {
   return GatewayConfigSchema.parse(env);
@@ -71,4 +82,8 @@ export function loadProductServiceConfig(env = process.env): ProductServiceConfi
 
 export function loadOrderServiceConfig(env = process.env): OrderServiceConfig {
   return OrderServiceConfigSchema.parse(env);
+}
+
+export function loadApiManagementConfig(env = process.env): ApiManagementConfig {
+  return ApiManagementConfigSchema.parse(env);
 }

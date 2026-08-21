@@ -7,7 +7,7 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
-    "test:isolation": "jest tests/database-isolation.spec.ts --runInBand",
+    "test:isolation": "jest tests/database-isolation.spec.ts --runInBand --forceExit",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck"
   },

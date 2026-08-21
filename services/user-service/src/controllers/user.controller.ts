@@ -1,13 +1,25 @@
-import { Controller, Get, Patch, Delete, Param, Body, Query, Req } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Param, Body, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse as SwaggerResponse, ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import { UserService } from '../services/user.service';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { createSuccessResponse } from '@apiguard/shared-utils';
 import type { Request } from 'express';
 
+@ApiTags('Users Management')
+@ApiBearerAuth('bearer')
+@ApiSecurity('api-key')
+@UseGuards(JwtAuthGuard)
 @Controller('api/v1/users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List users',
+    description: 'Retrieve paginated list of users from user_db (Requires valid Bearer accessToken)',
+  })
+  @SwaggerResponse({ status: 200, description: 'List of users' })
+  @SwaggerResponse({ status: 401, description: 'Unauthorized: Missing, invalid, or expired accessToken' })
   async getUsers(
     @Query('limit') limit = '50',
     @Query('offset') offset = '0',
@@ -20,6 +32,13 @@ export class UserController {
   }
 
   @Get(':id')
+  @ApiOperation({
+    summary: 'Get user by ID',
+    description: 'Retrieve single user profile and roles (Requires valid Bearer accessToken)',
+  })
+  @SwaggerResponse({ status: 200, description: 'User profile' })
+  @SwaggerResponse({ status: 401, description: 'Unauthorized: Missing, invalid, or expired accessToken' })
+  @SwaggerResponse({ status: 404, description: 'User not found' })
   async getUserById(@Param('id') id: string, @Req() req: Request) {
     const requestId = (req.headers['x-request-id'] as string) || 'req_local';
     const correlationId = req.headers['x-correlation-id'] as string;
@@ -28,6 +47,12 @@ export class UserController {
   }
 
   @Patch(':id')
+  @ApiOperation({
+    summary: 'Update user profile',
+    description: 'Update profile details or status of a user (Requires valid Bearer accessToken)',
+  })
+  @SwaggerResponse({ status: 200, description: 'Updated user profile' })
+  @SwaggerResponse({ status: 401, description: 'Unauthorized: Missing, invalid, or expired accessToken' })
   async updateUser(
     @Param('id') id: string,
     @Body() body: any,
@@ -40,6 +65,12 @@ export class UserController {
   }
 
   @Delete(':id')
+  @ApiOperation({
+    summary: 'Deactivate user',
+    description: 'Soft deactivate a user account (Requires valid Bearer accessToken)',
+  })
+  @SwaggerResponse({ status: 200, description: 'Deactivation status' })
+  @SwaggerResponse({ status: 401, description: 'Unauthorized: Missing, invalid, or expired accessToken' })
   async deleteUser(@Param('id') id: string, @Req() req: Request) {
     const requestId = (req.headers['x-request-id'] as string) || 'req_local';
     const correlationId = req.headers['x-correlation-id'] as string;

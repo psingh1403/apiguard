@@ -1,5 +1,5 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
-import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { AxiosRequestConfig } from 'axios';
 import { loadGatewayConfig } from '@apiguard/shared-config';
 import { createLogger, StructuredLogger } from '@apiguard/shared-logger';
 import { createErrorResponse, ResilientHttpClient } from '@apiguard/shared-utils';
@@ -11,6 +11,7 @@ export class ProxyService {
   private userClient: ResilientHttpClient;
   private productClient: ResilientHttpClient;
   private orderClient: ResilientHttpClient;
+  private apiMgmtClient: ResilientHttpClient;
 
   constructor() {
     this.logger = createLogger('api-gateway-proxy');
@@ -31,6 +32,11 @@ export class ProxyService {
       timeoutMs: 6000,
       maxRetries: 2,
     });
+    this.apiMgmtClient = new ResilientHttpClient({
+      baseURL: config.API_MANAGEMENT_SERVICE_URL,
+      timeoutMs: 5000,
+      maxRetries: 2,
+    });
   }
 
   private resolveClient(path: string): { client: ResilientHttpClient; serviceName: string } {
@@ -46,6 +52,13 @@ export class ProxyService {
     }
     if (path.startsWith('/api/v1/orders')) {
       return { client: this.orderClient, serviceName: 'order-service' };
+    }
+    if (
+      path.startsWith('/api/v1/services') ||
+      path.startsWith('/api/v1/apis') ||
+      path.startsWith('/api/v1/api-keys')
+    ) {
+      return { client: this.apiMgmtClient, serviceName: 'api-management-service' };
     }
 
     throw new HttpException(
@@ -64,7 +77,7 @@ export class ProxyService {
     const headers: Record<string, string> = {
       'x-request-id': requestId,
       'x-correlation-id': correlationId,
-      'content-type': req.headers['content-type'] || 'application/json',
+      'content-type': (req.headers['content-type'] as string) || 'application/json',
       accept: 'application/json',
     };
 
@@ -76,6 +89,15 @@ export class ProxyService {
     }
     if (req.headers['x-user-roles']) {
       headers['x-user-roles'] = req.headers['x-user-roles'] as string;
+    }
+    if (req.headers['x-api-key-id']) {
+      headers['x-api-key-id'] = req.headers['x-api-key-id'] as string;
+    }
+    if (req.headers['x-scopes']) {
+      headers['x-scopes'] = req.headers['x-scopes'] as string;
+    }
+    if (req.headers['x-auth-type']) {
+      headers['x-auth-type'] = req.headers['x-auth-type'] as string;
     }
 
     const config: AxiosRequestConfig = {

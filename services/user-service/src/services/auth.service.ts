@@ -72,6 +72,10 @@ export class AuthService {
     password: string,
     ipAddress = '127.0.0.1'
   ): Promise<{ user: UserDto; tokens: AuthTokens }> {
+    if (!email || !password) {
+      throw new BadRequestException('Email and password are required');
+    }
+
     const user = await this.userRepo.findByEmail(email);
     if (!user) {
       await this.userRepo.recordLoginAttempt(null, email, ipAddress, false);
@@ -108,14 +112,26 @@ export class AuthService {
   }
 
   async refreshTokens(rawRefreshToken: string): Promise<AuthTokens> {
+    if (!rawRefreshToken || typeof rawRefreshToken !== 'string') {
+      throw new UnauthorizedException('Refresh token is required');
+    }
+
     const tokenHash = crypto.createHash('sha256').update(rawRefreshToken).digest('hex');
     const stored = await this.userRepo.findRefreshToken(tokenHash);
 
-    if (!stored || stored.revoked_at || new Date(stored.expires_at) < new Date()) {
-      throw new UnauthorizedException('Refresh token is invalid or expired');
+    if (!stored) {
+      throw new UnauthorizedException('Invalid refresh token: credential does not exist');
     }
 
-    // Revoke used refresh token (rotation)
+    if (stored.revoked_at) {
+      throw new UnauthorizedException('Revoked refresh token: this token has already been used or revoked');
+    }
+
+    if (new Date(stored.expires_at) < new Date()) {
+      throw new UnauthorizedException('Expired refresh token: token has expired. Please log in again');
+    }
+
+    // Revoke used refresh token (strict token rotation)
     await this.userRepo.revokeRefreshToken(tokenHash);
 
     const user = await this.userRepo.findById(stored.user_id);

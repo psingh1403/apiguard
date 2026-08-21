@@ -18,7 +18,8 @@
 
     /* Path Aliases */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@apiguard/shared-types": ["../../packages/shared-types/src"]
     },
 
     /* Linting & Type Safety */

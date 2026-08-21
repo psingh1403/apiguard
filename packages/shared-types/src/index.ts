@@ -54,7 +54,7 @@ export interface ApiErrorResponse {
 // User Service Contracts (user_db)
 // ------------------------------------------
 export type UserStatus = 'active' | 'suspended' | 'pending' | 'deactivated';
-export type UserRoleName = 'admin' | 'operator' | 'developer' | 'user';
+export type UserRoleName = 'admin' | 'operator' | 'auditor' | 'user';
 
 export interface UserRoleDto {
   id: string;
@@ -198,6 +198,240 @@ export interface CreateOrderRequest {
 }
 
 // ------------------------------------------
+// API Management & Platform Foundation (api_management_db)
+// ------------------------------------------
+export type ServiceStatus = 'UP' | 'DOWN' | 'DEGRADED' | 'UNKNOWN';
+
+export interface ServiceDefinitionDto {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  host: string;
+  port: number;
+  protocol: 'http' | 'https';
+  baseUrl: string;
+  version: string;
+  environment: string;
+  status: ServiceStatus;
+  healthCheckUrl: string;
+  metricsUrl?: string | null;
+  openApiUrl?: string | null;
+  registeredAt: string;
+  updatedAt: string;
+}
+
+export interface CreateServiceDto {
+  name: string;
+  slug?: string;
+  description?: string;
+  host: string;
+  port: number;
+  protocol?: 'http' | 'https';
+  baseUrl?: string;
+  version?: string;
+  environment?: string;
+  healthCheckUrl?: string;
+  metricsUrl?: string;
+  openApiUrl?: string;
+}
+
+export interface UpdateServiceDto {
+  name?: string;
+  description?: string;
+  host?: string;
+  port?: number;
+  protocol?: 'http' | 'https';
+  baseUrl?: string;
+  version?: string;
+  environment?: string;
+  status?: ServiceStatus;
+  healthCheckUrl?: string;
+  metricsUrl?: string;
+  openApiUrl?: string;
+}
+
+export type ApiStatus = 'DRAFT' | 'ACTIVE' | 'DEPRECATED' | 'DISABLED';
+
+export interface ApiDefinitionDto {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  serviceId: string;
+  serviceName?: string;
+  basePath: string;
+  upstreamUrl: string;
+  version: string;
+  status: ApiStatus;
+  authenticationRequired: boolean;
+  rateLimitEnabled: boolean;
+  rateLimitPolicyId?: string | null;
+  openApiUrl?: string | null;
+  healthCheckUrl?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateApiDto {
+  name: string;
+  slug?: string;
+  description?: string;
+  serviceId: string;
+  basePath: string;
+  upstreamUrl: string;
+  version?: string;
+  status?: ApiStatus;
+  authenticationRequired?: boolean;
+  rateLimitEnabled?: boolean;
+  rateLimitPolicyId?: string;
+  openApiUrl?: string;
+  healthCheckUrl?: string;
+}
+
+export interface UpdateApiDto {
+  name?: string;
+  description?: string;
+  serviceId?: string;
+  basePath?: string;
+  upstreamUrl?: string;
+  version?: string;
+  status?: ApiStatus;
+  authenticationRequired?: boolean;
+  rateLimitEnabled?: boolean;
+  rateLimitPolicyId?: string;
+  openApiUrl?: string;
+  healthCheckUrl?: string;
+}
+
+export type ApiVersionStatus = 'DRAFT' | 'ACTIVE' | 'DEPRECATED' | 'SUNSET';
+
+export interface ApiVersionDto {
+  id: string;
+  apiId: string;
+  version: string;
+  status: ApiVersionStatus;
+  releaseDate?: string | null;
+  deprecatedAt?: string | null;
+  sunsetDate?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateApiVersionDto {
+  version: string;
+  status?: ApiVersionStatus;
+  releaseDate?: string;
+  deprecatedAt?: string;
+  sunsetDate?: string;
+}
+
+export interface UpdateApiVersionDto {
+  status?: ApiVersionStatus;
+  releaseDate?: string;
+  deprecatedAt?: string;
+  sunsetDate?: string;
+}
+
+export type ApiKeyStatus = 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+export type ApiKeyScope =
+  | 'users:read'
+  | 'users:write'
+  | 'products:read'
+  | 'products:write'
+  | 'orders:read'
+  | 'orders:write'
+  | 'apis:read'
+  | 'apis:write'
+  | 'services:read'
+  | 'services:write'
+  | 'admin:*';
+
+export interface ApiKeyDto {
+  id: string;
+  name: string;
+  prefix: string;
+  userId?: string | null;
+  status: ApiKeyStatus;
+  scopes: string[];
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  revokedAt?: string | null;
+}
+
+export interface ApiKeyWithSecretDto extends ApiKeyDto {
+  rawKey: string; // ONLY RETURNED ONCE AT CREATION TIME
+}
+
+export interface CreateApiKeyDto {
+  name: string;
+  userId?: string;
+  scopes?: string[];
+  expiresInDays?: number;
+}
+
+export interface RotateApiKeyDto {
+  expiresInDays?: number;
+}
+
+export interface ApiPolicyDto {
+  id: string;
+  name: string;
+  type: string;
+  config: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ------------------------------------------
+// Health & Readiness Probes
+// ------------------------------------------
+export interface DependencyHealthDto {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  latencyMs?: number;
+  message?: string;
+}
+
+export interface DetailedHealthDto {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  service: string;
+  version?: string;
+  environment?: string;
+  uptime: number;
+  timestamp: string;
+  dependencies: Record<string, DependencyHealthDto>;
+}
+
+// ------------------------------------------
+// RBAC & Permissions
+// ------------------------------------------
+export type Permission =
+  | 'api:read'
+  | 'api:create'
+  | 'api:update'
+  | 'api:delete'
+  | 'service:read'
+  | 'service:create'
+  | 'service:update'
+  | 'service:delete'
+  | 'api-key:read'
+  | 'api-key:create'
+  | 'api-key:revoke'
+  | 'api-key:rotate'
+  | 'user:read'
+  | 'user:update'
+  | 'audit:read'
+  | 'analytics:read';
+
+export interface RbacRoleDto {
+  name: UserRoleName | string;
+  description: string;
+  permissions: Permission[];
+}
+
+// ------------------------------------------
 // RabbitMQ Asynchronous Events Contracts
 // ------------------------------------------
 export interface BaseDomainEvent<T = unknown> {
@@ -272,6 +506,9 @@ export interface AuthenticatedRequestHeaders {
   'x-user-id'?: string;
   'x-user-email'?: string;
   'x-user-roles'?: string;
+  'x-api-key-id'?: string;
+  'x-scopes'?: string;
+  'x-auth-type'?: 'jwt' | 'api-key';
   'x-request-id': string;
   'x-correlation-id': string;
   'x-trace-id'?: string;

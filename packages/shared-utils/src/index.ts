@@ -223,3 +223,6 @@ export class ResilientHttpClient {
     return res.data?.data !== undefined ? (res.data.data as T) : (res.data as unknown as T);
   }
 }
+
+export * from './swagger';
+

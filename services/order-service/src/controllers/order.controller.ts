@@ -1,14 +1,19 @@
 import { Controller, Get, Post, Patch, Param, Body, Query, Req, Headers, BadRequestException } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse as SwaggerResponse, ApiBearerAuth, ApiSecurity } from '@nestjs/swagger';
 import { OrderService } from '../services/order.service';
 import { createSuccessResponse } from '@apiguard/shared-utils';
 import type { Request } from 'express';
-import type { CreateOrderRequest } from '@apiguard/shared-types';
 
+@ApiTags('Orders')
+@ApiBearerAuth('bearer')
+@ApiSecurity('api-key')
 @Controller('api/v1/orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List orders', description: 'Retrieve orders with user filtering and pagination' })
+  @SwaggerResponse({ status: 200, description: 'List of orders with line items and status history' })
   async getOrders(
     @Query('userId') userId: string,
     @Query('limit') limit = '50',
@@ -22,6 +27,8 @@ export class OrderController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get order by ID', description: 'Retrieve order items, total amount, shipping address, and audit trail' })
+  @SwaggerResponse({ status: 200, description: 'Order details' })
   async getOrderById(@Param('id') id: string, @Req() req: Request) {
     const requestId = (req.headers['x-request-id'] as string) || 'req_local';
     const correlationId = req.headers['x-correlation-id'] as string;
@@ -30,6 +37,8 @@ export class OrderController {
   }
 
   @Post()
+  @ApiOperation({ summary: 'Place a new order', description: 'Creates order in PENDING state and publishes OrderCreatedEvent to RabbitMQ to initiate asynchronous Saga fulfillment' })
+  @SwaggerResponse({ status: 201, description: 'Order created and Saga started' })
   async createOrder(
     @Body() body: any,
     @Req() req: Request,
@@ -48,6 +57,8 @@ export class OrderController {
   }
 
   @Patch(':id/cancel')
+  @ApiOperation({ summary: 'Cancel order', description: 'Cancels order and publishes OrderCancelledEvent to release reserved stock' })
+  @SwaggerResponse({ status: 200, description: 'Order successfully cancelled' })
   async cancelOrder(
     @Param('id') id: string,
     @Body() body: any,
