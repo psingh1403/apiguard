@@ -1,7 +1,6 @@
 {
   "name": "@apiguard/shared-config",
   "version": "1.0.0",
-  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
@@ -11,7 +10,7 @@
   },
   "dependencies": {
     "dotenv": "^16.4.7",
-    "zod": "^3.24.2"
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

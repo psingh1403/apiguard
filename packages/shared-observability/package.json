@@ -1,17 +1,15 @@
 {
   "name": "@apiguard/shared-observability",
   "version": "1.0.0",
-  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "node --test test/observability.test.js",
+    "test": "node test/observability.test.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts"
   },
   "dependencies": {
-    "@apiguard/shared-types": "workspace:*",
     "prom-client": "^15.1.3"
   },
   "devDependencies": {

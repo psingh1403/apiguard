@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
-import { redactSensitiveData, createLogger } from '../dist/index.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { redactSensitiveData, createLogger } = require('../dist/index.js');
 
 describe('Shared Logger', () => {
   it('should redact sensitive keys recursively', () => {

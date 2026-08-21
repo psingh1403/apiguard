@@ -1,22 +1,20 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { HealthController } from './controllers/health.controller';
+import { DatabaseService } from './database/database.service';
 
-describe('AppController', () => {
-  let appController: AppController;
+describe('User Service HealthController', () => {
+  let healthController: HealthController;
+  let mockDbService: Partial<DatabaseService>;
 
-  beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
-      controllers: [AppController],
-      providers: [AppService],
-    }).compile();
-
-    appController = app.get<AppController>(AppController);
+  beforeEach(() => {
+    mockDbService = {
+      healthCheck: jest.fn().mockResolvedValue(true),
+    };
+    healthController = new HealthController(mockDbService as DatabaseService);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
+  it('should return healthy status', () => {
+    const res = healthController.health();
+    expect(res.service).toBe('user-service');
+    expect(res.status).toBe('healthy');
   });
 });

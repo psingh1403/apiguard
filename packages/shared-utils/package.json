@@ -1,17 +1,17 @@
 {
   "name": "@apiguard/shared-utils",
   "version": "1.0.0",
-  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "node --test test/utils.test.js",
+    "test": "node test/utils.test.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts"
   },
   "dependencies": {
-    "@apiguard/shared-types": "workspace:*"
+    "@apiguard/shared-types": "workspace:*",
+    "axios": "^1.7.9"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

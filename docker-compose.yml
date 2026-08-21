@@ -1,4 +1,7 @@
 services:
+  # ==========================================
+  # Core Persistence & Infrastructure Layer
+  # ==========================================
   postgres:
     image: postgres:16-alpine
     container_name: apiguard-postgres
@@ -6,16 +9,49 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-apiguard}
+      POSTGRES_DB: postgres
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d apiguard"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - apiguard-network
+
+  # Web-based PostgreSQL Table Browser (Zero-login needed)
+  pgweb:
+    image: sosedoff/pgweb:latest
+    container_name: apiguard-pgweb
+    restart: unless-stopped
+    ports:
+      - "${PGWEB_PORT:-8081}:8081"
+    environment:
+      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/user_db?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - apiguard-network
+
+  # Web-based Database Administration Tool (Inspect user_db, product_db, order_db)
+  adminer:
+    image: adminer:latest
+    container_name: apiguard-adminer
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - apiguard-network
 
   redis:
     image: redis:7-alpine
@@ -30,6 +66,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - apiguard-network
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
@@ -48,7 +86,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - apiguard-network
 
+  # ==========================================
+  # Observability Layer
+  # ==========================================
   prometheus:
     image: prom/prometheus:latest
     container_name: apiguard-prometheus
@@ -63,6 +106,8 @@ services:
       - "--storage.tsdb.path=/prometheus"
       - "--web.console.libraries=/usr/share/prometheus/console_libraries"
       - "--web.console.templates=/usr/share/prometheus/consoles"
+    networks:
+      - apiguard-network
 
   grafana:
     image: grafana/grafana:latest
@@ -79,6 +124,8 @@ services:
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - prometheus
+    networks:
+      - apiguard-network
 
   loki:
     image: grafana/loki:latest
@@ -89,6 +136,12 @@ services:
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
       - loki_data:/loki
+    networks:
+      - apiguard-network
+
+networks:
+  apiguard-network:
+    driver: bridge
 
 volumes:
   postgres_data:

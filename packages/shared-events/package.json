@@ -1,0 +1,21 @@
+{
+  "name": "@apiguard/shared-events",
+  "version": "1.0.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext .ts"
+  },
+  "dependencies": {
+    "@apiguard/shared-logger": "workspace:*",
+    "@apiguard/shared-types": "workspace:*",
+    "amqplib": "^0.10.5"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.6",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.3"
+  }
+}

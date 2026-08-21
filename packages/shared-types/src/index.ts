@@ -5,10 +5,11 @@
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
 
 // ------------------------------------------
-// Standard API Responses & Errors
+// Standard API Responses & Error Contracts
 // ------------------------------------------
 export interface ApiResponseMeta {
   requestId: string;
+  correlationId?: string;
   timestamp: string;
   durationMs?: number;
 }
@@ -26,9 +27,11 @@ export type StandardErrorCode =
   | 'NOT_FOUND'
   | 'METHOD_NOT_ALLOWED'
   | 'CONFLICT'
+  | 'UNPROCESSABLE_ENTITY'
   | 'RATE_LIMIT_EXCEEDED'
   | 'SERVICE_UNAVAILABLE'
   | 'GATEWAY_TIMEOUT'
+  | 'CIRCUIT_BREAKER_OPEN'
   | 'INTERNAL_SERVER_ERROR';
 
 export interface ApiErrorDetail {
@@ -36,6 +39,7 @@ export interface ApiErrorDetail {
   message: string;
   statusCode: number;
   requestId: string;
+  correlationId?: string;
   details?: Record<string, unknown> | unknown[] | null;
   path?: string;
   timestamp?: string;
@@ -47,135 +51,243 @@ export interface ApiErrorResponse {
 }
 
 // ------------------------------------------
-// User & Auth Context
+// User Service Contracts (user_db)
 // ------------------------------------------
-export type UserRole = 'admin' | 'user' | 'operator' | 'developer';
+export type UserStatus = 'active' | 'suspended' | 'pending' | 'deactivated';
+export type UserRoleName = 'admin' | 'operator' | 'developer' | 'user';
+
+export interface UserRoleDto {
+  id: string;
+  name: UserRoleName | string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string | null;
+  status: UserStatus;
+  emailVerified: boolean;
+  roles: string[];
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface UserPayload {
   id: string;
   email: string;
-  role: UserRole;
+  roles: string[];
   name?: string;
 }
 
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  tokenType: 'Bearer';
+}
+
+export interface LoginAttemptDto {
+  id: string;
+  userId?: string | null;
+  email: string;
+  ipAddress: string;
+  success: boolean;
+  attemptedAt: string;
+}
+
+// ------------------------------------------
+// Product Service Contracts (product_db)
+// ------------------------------------------
+export type ProductStatus = 'active' | 'draft' | 'archived' | 'out_of_stock';
+
+export interface CategoryDto {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductInventoryDto {
+  id: string;
+  productId: string;
+  availableQty: number;
+  reservedQty: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductPriceDto {
+  id: string;
+  productId: string;
+  price: number;
+  currency: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  createdAt: string;
+}
+
+export interface ProductDto {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  sku: string;
+  categoryId: string;
+  categoryName?: string;
+  price: number;
+  currency: string;
+  status: ProductStatus;
+  inventory?: {
+    availableQty: number;
+    reservedQty: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ------------------------------------------
+// Order Service Contracts (order_db)
+// ------------------------------------------
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'CANCELLED' | 'FAILED';
+
+export interface OrderItemDto {
+  id?: string;
+  orderId?: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  createdAt?: string;
+}
+
+export interface OrderStatusHistoryDto {
+  id: string;
+  orderId: string;
+  oldStatus?: OrderStatus | null;
+  newStatus: OrderStatus;
+  changedAt: string;
+  changedBy: string;
+}
+
+export interface OrderDto {
+  id: string;
+  orderNumber: string;
+  userId: string; // Logical reference only (no foreign key to user_db)
+  status: OrderStatus;
+  totalAmount: number;
+  currency: string;
+  shippingAddress?: string | null;
+  items: OrderItemDto[];
+  statusHistory?: OrderStatusHistoryDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateOrderRequest {
+  items: Array<{
+    productId: string;
+    quantity: number;
+  }>;
+  shippingAddress?: string;
+}
+
+// ------------------------------------------
+// RabbitMQ Asynchronous Events Contracts
+// ------------------------------------------
+export interface BaseDomainEvent<T = unknown> {
+  eventId: string;
+  eventType: string;
+  timestamp: string;
+  correlationId: string;
+  payload: T;
+}
+
+export interface UserCreatedEventPayload {
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  roles: string[];
+}
+
+export interface OrderCreatedEventPayload {
+  orderId: string;
+  orderNumber: string;
+  userId: string;
+  items: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
+  totalAmount: number;
+  currency: string;
+}
+
+export interface InventoryReservedEventPayload {
+  orderId: string;
+  reservationSuccess: true;
+  reservedItems: Array<{
+    productId: string;
+    quantity: number;
+  }>;
+}
+
+export interface InventoryReservationFailedEventPayload {
+  orderId: string;
+  reservationSuccess: false;
+  reason: string;
+  failedItems: Array<{
+    productId: string;
+    requestedQty: number;
+    availableQty: number;
+  }>;
+}
+
+export interface OrderConfirmedEventPayload {
+  orderId: string;
+  orderNumber: string;
+  userId: string;
+  confirmedAt: string;
+}
+
+export interface OrderCancelledEventPayload {
+  orderId: string;
+  orderNumber: string;
+  userId: string;
+  reason: string;
+  cancelledAt: string;
+}
+
+// ------------------------------------------
+// Gateway & Infrastructure Types
+// ------------------------------------------
 export interface AuthenticatedRequestHeaders {
   'x-user-id'?: string;
   'x-user-email'?: string;
-  'x-user-role'?: string;
+  'x-user-roles'?: string;
   'x-request-id': string;
+  'x-correlation-id': string;
   'x-trace-id'?: string;
 }
 
-// ------------------------------------------
-// Gateway Dynamic Routing
-// ------------------------------------------
-export interface RouteConfig {
-  id: string;
-  pathPattern: string; // e.g. /api/users/*
-  targetServiceUrl: string; // e.g. http://localhost:3001
-  stripPrefix?: string;
-  methods: HttpMethod[];
-  authRequired: boolean;
-  allowedRoles?: UserRole[];
-  rateLimitPolicyId?: string;
-  timeoutMs: number;
-  retryAttempts: number;
-  circuitBreakerEnabled: boolean;
-  isActive: boolean;
-}
-
-// ------------------------------------------
-// Rate Limiting
-// ------------------------------------------
 export type RateLimitDimension = 'ip' | 'user' | 'apiKey' | 'route';
 
 export interface RateLimitPolicy {
   id: string;
   name: string;
   dimension: RateLimitDimension;
-  limit: number; // max requests
-  windowSeconds: number; // time window in seconds
+  limit: number;
+  windowSeconds: number;
   burstLimit?: number;
 }
 
-export interface RateLimitResult {
-  allowed: boolean;
-  limit: number;
-  remaining: number;
-  resetSeconds: number;
-  retryAfterSeconds?: number;
-}
-
-// ------------------------------------------
-// Circuit Breaker
-// ------------------------------------------
-export type CircuitBreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
-
-export interface CircuitBreakerConfig {
-  failureThresholdPercentage: number; // e.g. 50%
-  minimumRequests: number; // minimum requests before evaluating (e.g. 10)
-  openDurationMs: number; // cool off time in OPEN state before trying HALF_OPEN (e.g. 10000ms)
-  halfOpenTrialRequests: number; // number of trial requests in HALF_OPEN (e.g. 3)
-}
-
-// ------------------------------------------
-// API Key & Consumer Plans
-// ------------------------------------------
-export type ConsumerPlanTier = 'FREE' | 'PRO' | 'ENTERPRISE';
-
-export interface ConsumerPlan {
-  tier: ConsumerPlanTier;
-  monthlyQuota: number;
-  rateLimitPerMinute: number;
-}
-
-export interface ApiKeyData {
-  id: string;
-  name: string;
-  keyHash: string;
-  keyPrefix: string;
-  userId: string;
-  plan: ConsumerPlanTier;
-  isActive: boolean;
-  expiresAt?: string;
-  createdAt: string;
-}
-
-// ------------------------------------------
-// Domain Models (Product, Order)
-// ------------------------------------------
-export interface ProductDto {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  inventory: number;
-  category: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'CANCELLED';
-
-export interface OrderItemDto {
-  productId: string;
-  quantity: number;
-  unitPrice: number;
-}
-
-export interface OrderDto {
-  id: string;
-  userId: string;
-  items: OrderItemDto[];
-  totalAmount: number;
-  status: OrderStatus;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// ------------------------------------------
-// Service Health
-// ------------------------------------------
 export interface ServiceHealthStatus {
   service: string;
   status: 'healthy' | 'degraded' | 'unhealthy';

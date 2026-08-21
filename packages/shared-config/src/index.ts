@@ -20,29 +20,55 @@ export const GatewayConfigSchema = BaseConfigSchema.extend({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().default(6379),
-  DATABASE_URL: z.string().default('postgresql://postgres:postgres@localhost:5432/apiguard?schema=public'),
   USER_SERVICE_URL: z.string().default('http://localhost:3001'),
   PRODUCT_SERVICE_URL: z.string().default('http://localhost:3002'),
   ORDER_SERVICE_URL: z.string().default('http://localhost:3003'),
 });
 
-export const ServiceConfigSchema = BaseConfigSchema.extend({
-  PORT: z.coerce.number(),
-  SERVICE_NAME: z.string(),
-  DATABASE_URL: z.string().optional(),
-  REDIS_URL: z.string().optional(),
-  RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+export const UserServiceConfigSchema = BaseConfigSchema.extend({
+  PORT: z.coerce.number().default(3001),
+  SERVICE_NAME: z.string().default('user-service'),
+  DATABASE_URL: z.string().default('postgresql://user_svc_user:user_svc_pass_123@localhost:5432/user_db?schema=public'),
   JWT_SECRET: z.string().default('super_secret_apiguard_jwt_development_key_change_in_production_32chars'),
+  JWT_EXPIRATION: z.string().default('1d'),
+  JWT_REFRESH_EXPIRATION: z.string().default('7d'),
+  RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+});
+
+export const ProductServiceConfigSchema = BaseConfigSchema.extend({
+  PORT: z.coerce.number().default(3002),
+  SERVICE_NAME: z.string().default('product-service'),
+  DATABASE_URL: z.string().default('postgresql://product_svc_user:product_svc_pass_123@localhost:5432/product_db?schema=public'),
+  RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+});
+
+export const OrderServiceConfigSchema = BaseConfigSchema.extend({
+  PORT: z.coerce.number().default(3003),
+  SERVICE_NAME: z.string().default('order-service'),
+  DATABASE_URL: z.string().default('postgresql://order_svc_user:order_svc_pass_123@localhost:5432/order_db?schema=public'),
+  RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+  USER_SERVICE_URL: z.string().default('http://localhost:3001'),
+  PRODUCT_SERVICE_URL: z.string().default('http://localhost:3002'),
 });
 
 export type BaseConfig = z.infer<typeof BaseConfigSchema>;
 export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;
-export type ServiceConfig = z.infer<typeof ServiceConfigSchema>;
+export type UserServiceConfig = z.infer<typeof UserServiceConfigSchema>;
+export type ProductServiceConfig = z.infer<typeof ProductServiceConfigSchema>;
+export type OrderServiceConfig = z.infer<typeof OrderServiceConfigSchema>;
 
 export function loadGatewayConfig(env = process.env): GatewayConfig {
   return GatewayConfigSchema.parse(env);
 }
 
-export function loadServiceConfig(env = process.env): ServiceConfig {
-  return ServiceConfigSchema.parse(env);
+export function loadUserServiceConfig(env = process.env): UserServiceConfig {
+  return UserServiceConfigSchema.parse(env);
+}
+
+export function loadProductServiceConfig(env = process.env): ProductServiceConfig {
+  return ProductServiceConfigSchema.parse(env);
+}
+
+export function loadOrderServiceConfig(env = process.env): OrderServiceConfig {
+  return OrderServiceConfigSchema.parse(env);
 }

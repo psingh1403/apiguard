@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
-import {
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const {
   generateRequestId,
   generateTraceId,
   generateSpanId,
@@ -8,7 +11,7 @@ import {
   hashApiKey,
   createSuccessResponse,
   createErrorResponse,
-} from '../dist/index.js';
+} = require('../dist/index.js');
 
 describe('Shared Utils', () => {
   it('should generate valid request ID with req_ prefix', () => {

@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
-import { parseTraceParent, createTraceParent } from '../dist/index.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { parseTraceParent, createTraceParent } = require('../dist/index.js');
 
 describe('Shared Observability', () => {
   it('should create and parse W3C traceparent correctly', () => {
