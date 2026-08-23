@@ -9,7 +9,8 @@
     "test": "turbo test",
     "test:isolation": "jest tests/database-isolation.spec.ts --runInBand --forceExit",
     "lint": "turbo lint",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "apiguard": "node packages/cli/dist/bin.js"
   },
   "keywords": [],
   "author": "",

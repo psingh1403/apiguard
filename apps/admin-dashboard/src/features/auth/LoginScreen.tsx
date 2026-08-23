@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import { Shield, Lock, Mail, ArrowRight, Key, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -70,16 +71,12 @@ export function LoginScreen() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-foreground">Password / Token</label>
-              <a
-                href="#forgot"
-                onClick={(e) => {
-                  e.preventDefault();
-                  showToast('info', 'Password Reset', 'In production, contact your LDAP / Okta administrator.');
-                }}
+              <Link
+                to="/forgot-password"
                 className="text-[11px] text-primary hover:underline"
               >
-                Forgot token?
-              </a>
+                Forgot password?
+              </Link>
             </div>
             <Input
               type={showPassword ? 'text' : 'password'}
@@ -118,6 +115,13 @@ export function LoginScreen() {
             {isLoading ? 'Signing In...' : 'Sign In to Control Plane'}
           </Button>
 
+          <div className="text-center pt-2 text-xs text-muted-foreground">
+            Need an account?{' '}
+            <Link to="/register" className="text-primary font-semibold hover:underline">
+              Request Platform Access
+            </Link>
+          </div>
+
           {/* Quick Demo Credentials helpers */}
           <div className="pt-2 grid grid-cols-2 gap-2">
             <button
@@ -129,7 +133,7 @@ export function LoginScreen() {
             </button>
             <button
               type="button"
-              onClick={() => fillDemo('developer@apiguard.dev')}
+              onClick={() => fillDemo('operator@apiguard.dev')}
               className="py-1.5 px-2 rounded-lg border border-dashed border-border hover:border-primary/50 bg-muted/20 text-[11px] text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 transition-colors cursor-pointer"
             >
               <Key className="w-3 h-3 text-primary" /> Operator User

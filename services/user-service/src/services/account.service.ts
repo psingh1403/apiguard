@@ -205,7 +205,7 @@ export class AccountService {
 
     const isCurrentValid = await bcrypt.compare(data.currentPassword, user.password_hash);
     if (!isCurrentValid) {
-      throw new UnauthorizedException('Current password entered is incorrect');
+      throw new BadRequestException('Current password entered is incorrect');
     }
 
     const salt = await bcrypt.genSalt(10);

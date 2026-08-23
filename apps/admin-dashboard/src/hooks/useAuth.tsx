@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { apiClient } from '../api/client';
-import { UserDto } from '@apiguard/shared-types';
+import { authApi } from '../api/auth.api';
+import {
+  UserDto,
+  UserStatus,
+  RegisterRequestDto,
+  RegisterResponseDto,
+  ResetPasswordDto,
+} from '@apiguard/shared-types';
 
 export interface UserProfile {
   id: string;
@@ -10,34 +16,30 @@ export interface UserProfile {
   email: string;
   role: string;
   roles: string[];
-  status: string;
+  status: UserStatus;
   emailVerified: boolean;
+  requestedRole?: string | null;
+  lockedUntil?: string | null;
   phone?: string | null;
   avatarUrl?: string;
 }
 
 interface AuthContextType {
   isAuthenticated: boolean;
+  isLoading: boolean;
   user: UserProfile | null;
   login: (email: string, password?: string) => Promise<void>;
+  register: (data: RegisterRequestDto) => Promise<RegisterResponseDto>;
   logout: () => Promise<void>;
+  forgotPassword: (email: string) => Promise<{ success: boolean; message: string; resetToken?: string }>;
+  resetPassword: (data: ResetPasswordDto) => Promise<{ success: boolean; message: string }>;
+  verifyEmail: (token: string) => Promise<{ success: boolean; message: string }>;
   updateUserProfile: (partial: Partial<UserProfile>) => void;
   refreshProfile: () => Promise<void>;
+  hasRole: (role: string | string[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const DEFAULT_USER: UserProfile = {
-  id: 'a0000000-0000-0000-0000-000000000001',
-  name: 'Pushpendra Singh',
-  firstName: 'Pushpendra',
-  lastName: 'Singh',
-  email: 'admin@apiguard.dev',
-  role: 'admin',
-  roles: ['admin'],
-  status: 'active',
-  emailVerified: true,
-};
 
 function mapUserDtoToProfile(dto: UserDto): UserProfile {
   const primaryRole = dto.roles && dto.roles.length > 0 ? dto.roles[0] : 'user';
@@ -51,19 +53,22 @@ function mapUserDtoToProfile(dto: UserDto): UserProfile {
     roles: dto.roles || ['user'],
     status: dto.status,
     emailVerified: dto.emailVerified,
+    requestedRole: dto.requestedRole,
+    lockedUntil: dto.lockedUntil,
     phone: dto.phone,
     avatarUrl: dto.avatarUrl || undefined,
   };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [isLoading, setIsLoading] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(() => {
     const token = localStorage.getItem('apiguard_auth_token');
     if (token) {
       const savedUser = localStorage.getItem('apiguard_user');
-      return savedUser ? JSON.parse(savedUser) : DEFAULT_USER;
+      return savedUser ? JSON.parse(savedUser) : null;
     }
-    return DEFAULT_USER;
+    return null;
   });
 
   const refreshProfile = useCallback(async () => {
@@ -71,25 +76,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token) return;
 
     try {
-      const res = await apiClient.get('/auth/me');
-      if (res.data?.data) {
-        const profile = mapUserDtoToProfile(res.data.data);
+      const profileDto = await authApi.getMe();
+      if (profileDto) {
+        if (profileDto.status !== 'active') {
+          // Account is no longer active (suspended, locked, inactive, pending)
+          localStorage.removeItem('apiguard_auth_token');
+          localStorage.removeItem('apiguard_refresh_token');
+          localStorage.removeItem('apiguard_user');
+          setUser(null);
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+          return;
+        }
+
+        const profile = mapUserDtoToProfile(profileDto);
         setUser(profile);
         localStorage.setItem('apiguard_user', JSON.stringify(profile));
       }
-    } catch {
-      // Keep cached user if offline or network hiccup
+    } catch (err: any) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        localStorage.removeItem('apiguard_auth_token');
+        localStorage.removeItem('apiguard_refresh_token');
+        localStorage.removeItem('apiguard_user');
+        setUser(null);
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+      }
     }
   }, []);
 
   useEffect(() => {
     refreshProfile();
+
+    const handleUnauthorized = () => {
+      localStorage.removeItem('apiguard_auth_token');
+      localStorage.removeItem('apiguard_refresh_token');
+      localStorage.removeItem('apiguard_user');
+      setUser(null);
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+        window.location.href = '/login';
+      }
+    };
+
+    window.addEventListener('apiguard:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('apiguard:unauthorized', handleUnauthorized);
+    };
   }, [refreshProfile]);
 
   const login = async (email: string, password = 'Password123!') => {
+    setIsLoading(true);
     try {
-      const res = await apiClient.post('/auth/login', { email, password });
-      const authData = res.data?.data;
+      const authData = await authApi.login(email, password);
 
       if (authData?.tokens?.accessToken) {
         localStorage.setItem('apiguard_auth_token', authData.tokens.accessToken);
@@ -101,27 +141,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(profile);
         localStorage.setItem('apiguard_user', JSON.stringify(profile));
       }
-    } catch (err: any) {
-      // Fallback for offline preview if backend unavailable
-      const fallbackUser: UserProfile = {
-        ...DEFAULT_USER,
-        email,
-      };
-      localStorage.setItem('apiguard_auth_token', 'offline_dev_token');
-      localStorage.setItem('apiguard_user', JSON.stringify(fallbackUser));
-      setUser(fallbackUser);
-      throw err;
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const register = async (data: RegisterRequestDto): Promise<RegisterResponseDto> => {
+    setIsLoading(true);
+    try {
+      const result = await authApi.register(data);
+      return result;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const forgotPassword = async (email: string) => {
+    return authApi.forgotPassword({ email });
+  };
+
+  const resetPassword = async (data: ResetPasswordDto) => {
+    return authApi.resetPassword(data);
+  };
+
+  const verifyEmail = async (token: string) => {
+    const res = await authApi.verifyEmail(token);
+    await refreshProfile();
+    return res;
   };
 
   const logout = async () => {
     const refreshToken = localStorage.getItem('apiguard_refresh_token');
     try {
       if (refreshToken) {
-        await apiClient.post('/auth/logout', { refreshToken });
+        await authApi.logout(refreshToken);
       }
     } catch {
-      // Ignore network errors on logout
+      // Ignore network errors on signout
     } finally {
       localStorage.removeItem('apiguard_auth_token');
       localStorage.removeItem('apiguard_refresh_token');
@@ -142,15 +198,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const hasRole = useCallback(
+    (requiredRole: string | string[]): boolean => {
+      if (!user) return false;
+      const roles = user.roles || [user.role];
+      if (roles.includes('admin')) return true; // Super admin has blanket authorization
+
+      if (Array.isArray(requiredRole)) {
+        return requiredRole.some((r) => roles.includes(r));
+      }
+      return roles.includes(requiredRole);
+    },
+    [user]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         isAuthenticated: !!user,
+        isLoading,
         user,
         login,
+        register,
         logout,
+        forgotPassword,
+        resetPassword,
+        verifyEmail,
         updateUserProfile,
         refreshProfile,
+        hasRole,
       }}
     >
       {children}

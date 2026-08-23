@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { loadApiManagementConfig } from '@apiguard/shared-config';
 import { createLogger } from '@apiguard/shared-logger';
 import { setupSwagger } from '@apiguard/shared-utils';
+import { json, urlencoded } from 'express';
 
 async function bootstrap() {
   const config = loadApiManagementConfig();
@@ -10,6 +11,9 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
   app.enableCors({ origin: '*' });
+
+  app.use(json({ limit: '10mb' }));
+  app.use(urlencoded({ limit: '10mb', extended: true }));
 
   setupSwagger(app, {
     title: 'APIGuard API Management Service',

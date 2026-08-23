@@ -49,7 +49,11 @@ export function useSecurityTab() {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || 'Failed to change password. Verify your current password.';
+      const errMsg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        'Current password entered is incorrect. Please verify your current password.';
       showToast('error', 'Update Failed', errMsg);
     } finally {
       setIsLoading(false);

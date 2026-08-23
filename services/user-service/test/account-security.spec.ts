@@ -192,7 +192,7 @@ describe('AccountService — Account & Security Center Tests', () => {
           newPassword: 'NewSecurePassword2026!#',
           confirmPassword: 'NewSecurePassword2026!#',
         })
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should reject password change when new password is too weak', async () => {

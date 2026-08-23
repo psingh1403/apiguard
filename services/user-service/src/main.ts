@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { loadUserServiceConfig } from '@apiguard/shared-config';
 import { createLogger } from '@apiguard/shared-logger';
 import { setupSwagger } from '@apiguard/shared-utils';
+import { json, urlencoded } from 'express';
 
 async function bootstrap() {
   const config = loadUserServiceConfig();
@@ -10,6 +11,10 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
   app.enableCors({ origin: '*' });
+
+  // Increase payload limit to 10mb for avatar uploads and larger payloads
+  app.use(json({ limit: '10mb' }));
+  app.use(urlencoded({ limit: '10mb', extended: true }));
 
   setupSwagger(app, {
     title: 'APIGuard User Service API',

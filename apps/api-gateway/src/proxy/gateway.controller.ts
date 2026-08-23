@@ -12,7 +12,16 @@ export class GatewayController {
   ) {}
 
   @All('*')
-  async handleRequest(@Req() req: Request, @Res() res: Response) {
+  async handleWildcard(@Req() req: Request, @Res() res: Response) {
+    return this.processRequest(req, res);
+  }
+
+  @All()
+  async handleRoot(@Req() req: Request, @Res() res: Response) {
+    return this.processRequest(req, res);
+  }
+
+  private async processRequest(req: Request, res: Response) {
     const clientId =
       (req.headers['x-user-id'] as string) ||
       (req.headers['x-api-key'] as string) ||

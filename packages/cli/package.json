@@ -1,0 +1,22 @@
+{
+  "name": "@apiguard/cli",
+  "version": "1.0.0",
+  "description": "APIGuard Static Analysis and Quality Gate CLI",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "apiguard": "./dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node ./dist/bin.js"
+  },
+  "dependencies": {
+    "@apiguard/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.3"
+  }
+}

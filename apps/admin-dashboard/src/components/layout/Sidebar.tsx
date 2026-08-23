@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Tooltip } from '../ui/Tooltip';
+import { useAuth } from '../../hooks/useAuth';
 
 export interface SidebarProps {
   isCollapsed: boolean;
@@ -30,19 +31,24 @@ export interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+interface NavItem {
+  label: string;
+  path: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string | number;
+  badgeColor?: string;
+  roles?: string[];
+}
+
 interface NavSection {
   title?: string;
-  items: {
-    label: string;
-    path: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string | number;
-    badgeColor?: string;
-  }[];
+  items: NavItem[];
 }
 
 export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: SidebarProps) {
-  const sections: NavSection[] = [
+  const { hasRole } = useAuth();
+
+  const allSections: NavSection[] = [
     {
       title: 'OVERVIEW',
       items: [
@@ -53,39 +59,48 @@ export function Sidebar({ isCollapsed, onToggleCollapse, onMobileClose }: Sideba
       title: 'GATEWAY',
       items: [
         { label: 'API Catalog', path: '/apis', icon: BookOpen, badge: '9' },
-        { label: 'Routes', path: '/routes', icon: RouteIcon, badge: '34' },
-        { label: 'Services', path: '/services', icon: Server, badge: '6' },
+        { label: 'Routes', path: '/routes', icon: RouteIcon, badge: '34', roles: ['admin', 'operator'] },
+        { label: 'Services', path: '/services', icon: Server, badge: '6', roles: ['admin', 'operator'] },
       ],
     },
     {
       title: 'TRAFFIC',
       items: [
-        { label: 'Analytics', path: '/analytics', icon: BarChart3 },
-        { label: 'Request Logs', path: '/logs', icon: FileText },
+        { label: 'Analytics', path: '/analytics', icon: BarChart3, roles: ['admin', 'operator', 'auditor'] },
+        { label: 'Request Logs', path: '/logs', icon: FileText, roles: ['admin', 'operator', 'auditor'] },
       ],
     },
     {
       title: 'SECURITY',
       items: [
-        { label: 'Consumers', path: '/consumers', icon: Users },
-        { label: 'Rate Limits', path: '/rate-limits', icon: ShieldAlert },
-        { label: 'Security Events', path: '/security', icon: Lock, badge: '2', badgeColor: 'bg-rose-500/20 text-rose-500' },
+        { label: 'Consumers', path: '/consumers', icon: Users, roles: ['admin', 'operator'] },
+        { label: 'Rate Limits', path: '/rate-limits', icon: ShieldAlert, roles: ['admin', 'operator'] },
+        { label: 'Security Events', path: '/security', icon: Lock, badge: '2', badgeColor: 'bg-rose-500/20 text-rose-500', roles: ['admin', 'operator', 'auditor'] },
       ],
     },
     {
       title: 'OBSERVABILITY',
       items: [
-        { label: 'System Health', path: '/observability', icon: Activity },
-        { label: 'Alerts', path: '/alerts', icon: Bell, badge: '1', badgeColor: 'bg-amber-500/20 text-amber-500' },
+        { label: 'System Health', path: '/observability', icon: Activity, roles: ['admin', 'operator', 'auditor'] },
+        { label: 'Alerts', path: '/alerts', icon: Bell, badge: '1', badgeColor: 'bg-amber-500/20 text-amber-500', roles: ['admin', 'operator', 'auditor'] },
       ],
     },
     {
       title: 'ADMINISTRATION',
       items: [
-        { label: 'Settings', path: '/settings', icon: Settings },
+        { label: 'User Management', path: '/users', icon: Users, roles: ['admin', 'operator'] },
+        { label: 'Settings', path: '/settings', icon: Settings, roles: ['admin'] },
       ],
     },
   ];
+
+  // Filter sections and items based on authenticated user's permissions
+  const sections = allSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => (item.roles ? hasRole(item.roles) : true)),
+    }))
+    .filter((section) => section.items.length > 0);
 
   return (
     <aside

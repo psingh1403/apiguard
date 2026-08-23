@@ -5,24 +5,37 @@ import { AccountRepository } from './repositories/account.repository';
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { AccountService } from './services/account.service';
+import { AdminUserService } from './services/admin-user.service';
 import { UserEventPublisher } from './events/user-event.publisher';
 import { AuthController } from './controllers/auth.controller';
 import { UserController } from './controllers/user.controller';
 import { AccountController } from './controllers/account.controller';
+import { AdminUserController } from './controllers/admin-user.controller';
 import { HealthController } from './controllers/health.controller';
+import { RbacGuard } from './guards/rbac.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { httpRequestsTotal, httpRequestDurationSeconds } from '@apiguard/shared-observability';
 import { Request, Response, NextFunction } from 'express';
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [AuthController, UserController, AccountController, HealthController],
+  controllers: [
+    AuthController,
+    UserController,
+    AccountController,
+    AdminUserController,
+    HealthController,
+  ],
   providers: [
     UserRepository,
     AccountRepository,
     AuthService,
     UserService,
     AccountService,
+    AdminUserService,
     UserEventPublisher,
+    RbacGuard,
+    JwtAuthGuard,
   ],
 })
 export class AppModule implements NestModule {

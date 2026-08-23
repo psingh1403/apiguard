@@ -53,7 +53,7 @@ export interface ApiErrorResponse {
 // ------------------------------------------
 // User Service Contracts (user_db)
 // ------------------------------------------
-export type UserStatus = 'active' | 'suspended' | 'pending' | 'deactivated';
+export type UserStatus = 'active' | 'suspended' | 'pending' | 'inactive' | 'locked' | 'deactivated';
 export type UserRoleName = 'admin' | 'operator' | 'auditor' | 'user';
 
 export interface UserRoleDto {
@@ -73,6 +73,8 @@ export interface UserDto {
   status: UserStatus;
   emailVerified: boolean;
   roles: string[];
+  requestedRole?: string | null;
+  lockedUntil?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,6 +91,106 @@ export interface AuthTokens {
   refreshToken: string;
   expiresIn: number;
   tokenType: 'Bearer';
+}
+
+export interface RegisterRequestDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword?: string;
+  phone?: string;
+  requestedRole?: string;
+  reason?: string;
+}
+
+export interface RegisterResponseDto {
+  user: UserDto;
+  tokens?: AuthTokens;
+  status: UserStatus;
+  message: string;
+  requiresApproval: boolean;
+  emailVerificationToken?: string;
+}
+
+export interface ForgotPasswordDto {
+  email: string;
+}
+
+export interface ResetPasswordDto {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface AdminUserQueryDto {
+  search?: string;
+  status?: UserStatus | 'all';
+  role?: string | 'all';
+  sortBy?: 'createdAt' | 'email' | 'firstName' | 'lastName' | 'status';
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+  offset?: number;
+}
+
+export interface AdminCreateUserDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password?: string;
+  phone?: string;
+  roles?: string[];
+  status?: UserStatus;
+  emailVerified?: boolean;
+}
+
+export interface AdminUpdateUserDto {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  avatarUrl?: string;
+}
+
+export interface AdminUpdateUserStatusDto {
+  status: UserStatus;
+  reason?: string;
+}
+
+export interface AdminUpdateUserRoleDto {
+  roles: string[];
+  reason?: string;
+}
+
+export interface AdminApproveUserDto {
+  assignedRole?: string;
+  reason?: string;
+}
+
+export interface AdminRejectUserDto {
+  reason: string;
+}
+
+export interface UserStatsDto {
+  totalUsers: number;
+  activeUsers: number;
+  pendingUsers: number;
+  lockedUsers: number;
+  suspendedUsers: number;
+  inactiveUsers: number;
+  roleDistribution: Record<string, number>;
+}
+
+export interface PaginatedUsersDto {
+  items: UserDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AdminUserDetailDto extends UserDto {
+  sessionsCount: number;
+  recentLoginAttempts: LoginAttemptDto[];
+  recentActivity: UserActivityEventDto[];
 }
 
 export interface LoginAttemptDto {

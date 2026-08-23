@@ -25,7 +25,7 @@ export interface TopHeaderProps {
 
 export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -57,6 +57,8 @@ export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHead
     observability: 'Observability & System Health',
     alerts: 'Incident Alerts',
     settings: 'Gateway Settings',
+    users: 'Admin User Management',
+    'admin/users': 'Admin User Management',
     account: 'Account & Security Center',
     'account/profile': 'Account Profile',
     'account/security': 'Security & Password',
@@ -218,16 +220,31 @@ export function TopHeader({ onOpenMobileSidebar, onOpenCommandPalette }: TopHead
 
                 <div className="h-px bg-border my-1" />
 
-                <button
-                  onClick={() => {
-                    setIsUserMenuOpen(false);
-                    navigate('/settings');
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Gateway Settings</span>
-                </button>
+                {hasRole(['admin', 'operator']) && (
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      navigate('/users');
+                    }}
+                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5 text-primary" />
+                    <span>Admin User Management</span>
+                  </button>
+                )}
+
+                {hasRole('admin') && (
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Gateway Settings</span>
+                  </button>
+                )}
               </div>
 
               <div className="border-t border-border mt-1 pt-1">

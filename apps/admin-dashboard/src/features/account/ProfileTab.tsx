@@ -87,8 +87,8 @@ export function ProfileTab() {
               {isResendingEmail
                 ? 'Sending...'
                 : emailCooldown > 0
-                ? `Resend in ${emailCooldown}s`
-                : 'Resend Verification'}
+                  ? `Resend in ${emailCooldown}s`
+                  : 'Resend Verification'}
             </Button>
           </div>
         )}
@@ -161,7 +161,7 @@ export function ProfileTab() {
                   )}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Supports JPG, PNG, WebP, or GIF format up to 2.5MB. An avatar is immediately visible across the UI header and dashboard.
+                  Supports JPG, PNG, WebP, or GIF format up to 2MB. An avatar is immediately visible across the UI header and dashboard.
                 </p>
               </div>
             </div>

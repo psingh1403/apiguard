@@ -2,7 +2,12 @@ import React from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { LoginScreen } from '../features/auth/LoginScreen';
+import { RegisterScreen } from '../features/auth/RegisterScreen';
+import { ForgotPasswordScreen } from '../features/auth/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '../features/auth/ResetPasswordScreen';
+import { VerifyEmailScreen } from '../features/auth/VerifyEmailScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
+import { UsersScreen } from '../features/users/UsersScreen';
 import { RoutesScreen } from '../features/routes/RoutesScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { ApisScreen } from '../features/apis/ApisScreen';
@@ -21,6 +26,7 @@ import { SessionsTab } from '../features/account/SessionsTab';
 import { ActivityTab } from '../features/account/ActivityTab';
 import { NotificationsTab } from '../features/account/NotificationsTab';
 import { PreferencesTab } from '../features/account/PreferencesTab';
+import { RoleRoute } from './RoleRoute';
 import { useAuth } from '../hooks/useAuth';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -35,6 +41,22 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginScreen />,
+  },
+  {
+    path: '/register',
+    element: <RegisterScreen />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordScreen />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordScreen />,
+  },
+  {
+    path: '/verify-email',
+    element: <VerifyEmailScreen />,
   },
   {
     path: '/',
@@ -53,6 +75,18 @@ export const router = createBrowserRouter([
         element: <DashboardScreen />,
       },
       {
+        path: 'users',
+        element: (
+          <RoleRoute roles={['admin', 'operator']}>
+            <UsersScreen />
+          </RoleRoute>
+        ),
+      },
+      {
+        path: 'admin/users',
+        element: <Navigate to="/users" replace />,
+      },
+      {
         path: 'apis',
         element: <ApisScreen />,
       },
@@ -62,43 +96,83 @@ export const router = createBrowserRouter([
       },
       {
         path: 'routes',
-        element: <RoutesScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator']}>
+            <RoutesScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'services',
-        element: <ServicesScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator']}>
+            <ServicesScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'analytics',
-        element: <AnalyticsScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator', 'auditor']}>
+            <AnalyticsScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'logs',
-        element: <LogsScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator', 'auditor']}>
+            <LogsScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'rate-limits',
-        element: <RateLimitsScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator']}>
+            <RateLimitsScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'consumers',
-        element: <ConsumersScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator']}>
+            <ConsumersScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'security',
-        element: <SecurityScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator', 'auditor']}>
+            <SecurityScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'observability',
-        element: <ObservabilityScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator', 'auditor']}>
+            <ObservabilityScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'alerts',
-        element: <AlertsScreen />,
+        element: (
+          <RoleRoute roles={['admin', 'operator', 'auditor']}>
+            <AlertsScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'settings',
-        element: <SettingsScreen />,
+        element: (
+          <RoleRoute roles={['admin']}>
+            <SettingsScreen />
+          </RoleRoute>
+        ),
       },
       {
         path: 'account',

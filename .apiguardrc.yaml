@@ -1,0 +1,46 @@
+# ============================================================
+# APIGuard Static Analysis & Pre-Commit Quality Gate Config
+# ============================================================
+version: "1.0"
+
+# Quality Gate Thresholds (max allowed findings before blocking commit)
+# Set -1 for unlimited / unblocked
+quality_gate:
+  critical: 0
+  high: 0
+  medium: 10
+  low: -1
+  info: -1
+
+# Static Analysis Scanners Configuration
+scanners:
+  typescript:
+    enabled: true
+  eslint:
+    enabled: true
+  prettier:
+    enabled: true
+  semgrep:
+    enabled: true
+  secrets:
+    enabled: true
+  dependencies:
+    enabled: true
+
+# Ignore Patterns (Glob)
+ignore_patterns:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/.turbo/**"
+  - "**/coverage/**"
+  - "**/*.min.js"
+  - "**/*.bundle.js"
+  - "**/pnpm-lock.yaml"
+  - "**/package-lock.json"
+  - "**/.env*"
+  - "**/tests/**"
+  - "**/test/**"
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/scratch/**"
+

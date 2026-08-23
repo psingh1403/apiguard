@@ -13,8 +13,10 @@ import {
   Activity,
   Bell,
   Settings,
+  BookOpen,
   ExternalLink,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import { mockRoutes } from '../../mocks/routes.mock'
 import { mockBackendServices } from '../../mocks/services.mock'
 import { mockConsumers } from '../../mocks/consumers.mock'
@@ -27,28 +29,35 @@ export interface CommandPaletteProps {
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const { hasRole } = useAuth()
 
   useEffect(() => {
     if (isOpen) setQuery('')
   }, [isOpen])
 
-  const navItems = [
+  const allNavItems = [
     { label: 'Overview Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { label: 'API Gateway Routes', path: '/routes', icon: RouteIcon },
-    { label: 'Backend Microservices', path: '/services', icon: Server },
-    { label: 'API Traffic Analytics', path: '/analytics', icon: BarChart3 },
-    { label: 'Request Logs Explorer', path: '/logs', icon: FileText },
-    { label: 'Rate Limiting Policies', path: '/rate-limits', icon: ShieldAlert },
-    { label: 'Consumers & API Keys', path: '/consumers', icon: Users },
-    { label: 'Security & Threat Center', path: '/security', icon: Lock },
-    { label: 'Observability & System Health', path: '/observability', icon: Activity },
-    { label: 'Incident Alerts', path: '/alerts', icon: Bell },
-    { label: 'Gateway Settings', path: '/settings', icon: Settings },
+    { label: 'API Catalog & Documentation', path: '/apis', icon: BookOpen },
+    { label: 'API Gateway Routes', path: '/routes', icon: RouteIcon, roles: ['admin', 'operator'] },
+    { label: 'Backend Microservices', path: '/services', icon: Server, roles: ['admin', 'operator'] },
+    { label: 'API Traffic Analytics', path: '/analytics', icon: BarChart3, roles: ['admin', 'operator', 'auditor'] },
+    { label: 'Request Logs Explorer', path: '/logs', icon: FileText, roles: ['admin', 'operator', 'auditor'] },
+    { label: 'Rate Limiting Policies', path: '/rate-limits', icon: ShieldAlert, roles: ['admin', 'operator'] },
+    { label: 'Consumers & API Keys', path: '/consumers', icon: Users, roles: ['admin', 'operator'] },
+    { label: 'Security & Threat Center', path: '/security', icon: Lock, roles: ['admin', 'operator', 'auditor'] },
+    { label: 'Observability & System Health', path: '/observability', icon: Activity, roles: ['admin', 'operator', 'auditor'] },
+    { label: 'Incident Alerts', path: '/alerts', icon: Bell, roles: ['admin', 'operator', 'auditor'] },
+    { label: 'Admin User Management', path: '/users', icon: Users, roles: ['admin', 'operator'] },
+    { label: 'Gateway Settings', path: '/settings', icon: Settings, roles: ['admin'] },
   ]
+
+  const navItems = allNavItems.filter((i) => (i.roles ? hasRole(i.roles) : true))
 
   const q = query.toLowerCase()
 
-  const routeResults = query
+  const canManageGateway = hasRole(['admin', 'operator'])
+
+  const routeResults = query && canManageGateway
     ? mockRoutes
         .filter((r) => r.path.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))
         .map((r) => ({
@@ -59,7 +68,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         }))
     : []
 
-  const serviceResults = query
+  const serviceResults = query && canManageGateway
     ? mockBackendServices
         .filter((s) => s.name.toLowerCase().includes(q) || s.slug.toLowerCase().includes(q))
         .map((s) => ({
@@ -70,7 +79,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         }))
     : []
 
-  const consumerResults = query
+  const consumerResults = query && canManageGateway
     ? mockConsumers
         .filter((c) => c.name.toLowerCase().includes(q) || c.tier.toLowerCase().includes(q))
         .map((c) => ({

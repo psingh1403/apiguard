@@ -3,7 +3,7 @@ import { cn } from '../../utils/cn'
 import { HealthStatus } from '../../types/common.types'
 
 export interface StatusIndicatorProps {
-  status: HealthStatus | 'healthy' | 'degraded' | 'down' | 'active' | 'inactive' | 'firing'
+  status: HealthStatus | 'healthy' | 'degraded' | 'down' | 'active' | 'inactive' | 'firing' | 'warning' | 'critical'
   label?: string
   showText?: boolean
   size?: 'sm' | 'md'

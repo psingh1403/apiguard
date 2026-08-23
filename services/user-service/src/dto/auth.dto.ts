@@ -27,6 +27,12 @@ export class RegisterDto {
   })
   password!: string;
 
+  @ApiPropertyOptional({
+    example: 'Password123!',
+    description: 'Confirm password matching password',
+  })
+  confirmPassword?: string;
+
   @ApiProperty({
     example: 'Jane',
     description: 'First name',
@@ -46,8 +52,21 @@ export class RegisterDto {
   phone?: string;
 
   @ApiPropertyOptional({
+    example: 'operator',
+    description: 'Requested role for administrator approval',
+    enum: ['operator', 'auditor', 'user'],
+  })
+  requestedRole?: string;
+
+  @ApiPropertyOptional({
+    example: 'Need access to deploy microservices and configure gateway routes',
+    description: 'Justification or reason for requested access level',
+  })
+  reason?: string;
+
+  @ApiPropertyOptional({
     example: ['user'],
-    description: 'Assigned roles',
+    description: 'Assigned roles (only admin can assign privileged roles)',
     enum: ['admin', 'operator', 'auditor', 'user'],
     isArray: true,
   })
@@ -60,4 +79,40 @@ export class RefreshTokenDto {
     description: 'Raw refresh token returned at login',
   })
   refreshToken!: string;
+}
+
+export class ForgotPasswordDto {
+  @ApiProperty({
+    example: 'alex.smith@example.com',
+    description: 'Registered user email address to receive password reset link',
+  })
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty({
+    example: 'a1b2c3d4e5f6...',
+    description: 'Raw password reset token',
+  })
+  token!: string;
+
+  @ApiProperty({
+    example: 'NewSecurePass2026!#',
+    description: 'New password meeting complexity criteria (8+ chars, upper, lower, number, symbol)',
+  })
+  newPassword!: string;
+
+  @ApiProperty({
+    example: 'NewSecurePass2026!#',
+    description: 'Confirm new password',
+  })
+  confirmPassword!: string;
+}
+
+export class VerifyEmailDto {
+  @ApiProperty({
+    example: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    description: 'Raw email verification token',
+  })
+  token!: string;
 }

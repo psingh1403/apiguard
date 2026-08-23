@@ -115,12 +115,6 @@ export function SecurityTab() {
                 </div>
               </div>
 
-              {confirmPassword.length > 0 && !isMatch && (
-                <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                  <X className="w-3.5 h-3.5" /> Passwords do not match
-                </p>
-              )}
-
               <div className="flex justify-end pt-3 border-t border-border">
                 <Button
                   type="submit"
@@ -152,7 +146,7 @@ export function SecurityTab() {
                 }`}
               >
                 {hasMinLength ? <Check className="w-4 h-4" /> : <X className="w-4 h-4 text-muted-foreground/50" />}
-                <span>At least one uppercase letter (A-Z)</span>
+                <span>At least 8 characters long</span>
               </div>
               <div
                 className={`flex items-center gap-2 transition-colors ${
@@ -185,6 +179,32 @@ export function SecurityTab() {
               >
                 {hasSpecial ? <Check className="w-4 h-4" /> : <X className="w-4 h-4 text-muted-foreground/50" />}
                 <span>At least one special character (!@#$...)</span>
+              </div>
+              <div
+                className={`flex items-center gap-2 transition-colors ${
+                  confirmPassword.length > 0
+                    ? isMatch
+                      ? 'text-emerald-500 font-semibold'
+                      : 'text-rose-500 font-semibold'
+                    : 'text-muted-foreground'
+                }`}
+              >
+                {confirmPassword.length > 0 ? (
+                  isMatch ? (
+                    <Check className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <X className="w-4 h-4 text-rose-500" />
+                  )
+                ) : (
+                  <X className="w-4 h-4 text-muted-foreground/50" />
+                )}
+                <span>
+                  {confirmPassword.length > 0
+                    ? isMatch
+                      ? 'Passwords match'
+                      : 'Passwords do not match'
+                    : 'Passwords must match'}
+                </span>
               </div>
             </div>
 
