@@ -3,9 +3,10 @@ import { ApiTags, ApiOperation, ApiResponse as SwaggerResponse, ApiBearerAuth, A
 import { ApiRegistryService } from '../services/api-registry.service';
 import { ApiVersionService } from '../services/api-version.service';
 import { ServiceRegistryService } from '../services/service-registry.service';
+import { SchemaDiffService } from '../services/schema-diff.service';
 import { createSuccessResponse } from '@apiguard/shared-utils';
 import type { Request } from 'express';
-import type { ApiStatus } from '@apiguard/shared-types';
+import type { ApiStatus, CompareSchemasDto } from '@apiguard/shared-types';
 
 @ApiTags('API Registry')
 @ApiBearerAuth('bearer')
@@ -15,7 +16,8 @@ export class ApiController {
   constructor(
     private readonly apiRegistry: ApiRegistryService,
     private readonly versionService: ApiVersionService,
-    private readonly serviceRegistry: ServiceRegistryService
+    private readonly serviceRegistry: ServiceRegistryService,
+    private readonly schemaDiffService: SchemaDiffService
   ) {}
 
   @Get()
@@ -102,6 +104,42 @@ export class ApiController {
     const api = await this.apiRegistry.getApiById(id);
     const health = await this.serviceRegistry.checkServiceHealth(api.serviceId);
     return createSuccessResponse(health, requestId, undefined, correlationId);
+  }
+
+  @Get(':id/endpoints')
+  @ApiOperation({ summary: 'Extract normalized endpoints from API schema', description: 'Parses OpenAPI spec and returns list of paths, methods, summaries, and parameters' })
+  @SwaggerResponse({ status: 200, description: 'List of endpoints' })
+  async getApiEndpoints(@Param('id') id: string, @Req() req: Request) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+    const spec = await this.apiRegistry.getApiOpenApiSpec(id);
+    const endpoints = this.schemaDiffService.extractEndpoints(spec);
+    return createSuccessResponse(endpoints, requestId, undefined, correlationId);
+  }
+
+  @Post(':id/diff')
+  @ApiOperation({ summary: 'Compare live API specification against a target candidate schema', description: 'Identifies breaking changes vs safe additions' })
+  @SwaggerResponse({ status: 200, description: 'Schema diff result' })
+  async diffApiSchema(
+    @Param('id') id: string,
+    @Body() body: { targetSchema: any },
+    @Req() req: Request
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+    const currentSpec = await this.apiRegistry.getApiOpenApiSpec(id);
+    const diff = this.schemaDiffService.compareOpenApiSchemas(currentSpec, body.targetSchema);
+    return createSuccessResponse(diff, requestId, undefined, correlationId);
+  }
+
+  @Post('diff-schemas')
+  @ApiOperation({ summary: 'Compare two arbitrary OpenAPI specifications', description: 'Returns breaking vs non-breaking changes between source and target schemas' })
+  @SwaggerResponse({ status: 200, description: 'Schema diff evaluation result' })
+  async diffSchemas(@Body() body: CompareSchemasDto, @Req() req: Request) {
+    const requestId = (req.headers['x-request-id'] as string) || 'req_local';
+    const correlationId = req.headers['x-correlation-id'] as string;
+    const diff = this.schemaDiffService.compareOpenApiSchemas(body.sourceSchema, body.targetSchema);
+    return createSuccessResponse(diff, requestId, undefined, correlationId);
   }
 
   @Get(':id/versions')

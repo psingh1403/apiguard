@@ -1,29 +1,30 @@
-import React, { useState, useMemo } from 'react'
-import { cn } from '../../utils/cn'
-import { Skeleton } from '../ui/Skeleton'
-import { Pagination } from './Pagination'
-import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import React, { useState, useMemo } from 'react';
+import { cn } from '../../utils/cn';
+import { Skeleton } from '../ui/Skeleton';
+import { Pagination } from './Pagination';
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 
 export interface Column<T> {
-  key: string
-  header: React.ReactNode
-  render?: (row: T, index: number) => React.ReactNode
-  sortable?: boolean
-  className?: string
-  width?: string
+  key: string;
+  header: React.ReactNode;
+  render?: (row: T, index: number) => React.ReactNode;
+  sortable?: boolean;
+  className?: string;
+  width?: string;
 }
 
 export interface DataTableProps<T> {
-  columns: Column<T>[]
-  data: T[]
-  isLoading?: boolean
-  emptyMessage?: string
-  emptyAction?: React.ReactNode
-  onRowClick?: (row: T) => void
-  pageSize?: number
-  defaultSortKey?: string
-  defaultSortOrder?: 'asc' | 'desc'
-  className?: string
+  columns: Column<T>[];
+  data: T[];
+  isLoading?: boolean;
+  emptyMessage?: string;
+  emptyAction?: React.ReactNode;
+  onRowClick?: (row: T) => void;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  defaultSortKey?: string;
+  defaultSortOrder?: 'asc' | 'desc';
+  className?: string;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -34,47 +35,55 @@ export function DataTable<T extends Record<string, any>>({
   emptyAction,
   onRowClick,
   pageSize = 10,
+  pageSizeOptions = [5, 10, 25, 50, 100],
   defaultSortKey,
   defaultSortOrder = 'asc',
   className,
 }: DataTableProps<T>) {
-  const [currentPage, setCurrentPage] = useState(1)
-  const [sortKey, setSortKey] = useState<string | undefined>(defaultSortKey)
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(defaultSortOrder)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSizeState, setPageSizeState] = useState(pageSize);
+  const [sortKey, setSortKey] = useState<string | undefined>(defaultSortKey);
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(defaultSortOrder);
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
-      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
-      setSortKey(key)
-      setSortOrder('asc')
+      setSortKey(key);
+      setSortOrder('asc');
     }
-  }
+  };
 
   // Sorted data
   const sortedData = useMemo(() => {
-    if (!sortKey) return data
+    if (!sortKey) return data;
     return [...data].sort((a, b) => {
-      const aVal = a[sortKey]
-      const bVal = b[sortKey]
-      if (aVal === bVal) return 0
-      if (aVal === undefined || aVal === null) return 1
-      if (bVal === undefined || bVal === null) return -1
+      const aVal = a[sortKey];
+      const bVal = b[sortKey];
+      if (aVal === bVal) return 0;
+      if (aVal === undefined || aVal === null) return 1;
+      if (bVal === undefined || bVal === null) return -1;
       if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return sortOrder === 'asc' ? aVal - bVal : bVal - aVal
+        return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
       }
       return sortOrder === 'asc'
         ? String(aVal).localeCompare(String(bVal))
-        : String(bVal).localeCompare(String(aVal))
-    })
-  }, [data, sortKey, sortOrder])
+        : String(bVal).localeCompare(String(aVal));
+    });
+  }, [data, sortKey, sortOrder]);
 
   // Paginated data
-  const totalPages = Math.ceil(sortedData.length / pageSize)
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSizeState));
   const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return sortedData.slice(start, start + pageSize)
-  }, [sortedData, currentPage, pageSize])
+    const validPage = Math.min(currentPage, totalPages);
+    const start = (validPage - 1) * pageSizeState;
+    return sortedData.slice(start, start + pageSizeState);
+  }, [sortedData, currentPage, totalPages, pageSizeState]);
+
+  const handlePageSizeChange = (newSize: number) => {
+    setPageSizeState(newSize);
+    setCurrentPage(1);
+  };
 
   return (
     <div className={cn('rounded-xl border border-border bg-card overflow-hidden shadow-xs', className)}>
@@ -155,15 +164,17 @@ export function DataTable<T extends Record<string, any>>({
         </table>
       </div>
 
-      {sortedData.length > pageSize && (
+      {!isLoading && sortedData.length > 0 && (
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
           totalItems={sortedData.length}
-          pageSize={pageSize}
+          pageSize={pageSizeState}
+          pageSizeOptions={pageSizeOptions}
           onPageChange={setCurrentPage}
+          onPageSizeChange={handlePageSizeChange}
         />
       )}
     </div>
-  )
+  );
 }

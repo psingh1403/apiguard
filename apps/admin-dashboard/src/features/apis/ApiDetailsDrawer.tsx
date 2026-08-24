@@ -5,7 +5,23 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { StatusIndicator } from '../../components/common/StatusIndicator';
 import { formatRelativeTime } from '../../utils/format';
-import { X, Globe, Shield, Activity, Play, ExternalLink, Key, FileCode } from 'lucide-react';
+import {
+  X,
+  Globe,
+  Shield,
+  Play,
+  ExternalLink,
+  Key,
+  FileCode,
+  Layers,
+  Copy,
+  Check,
+  Download,
+  GitCompare,
+  AlertTriangle,
+  CheckCircle2,
+  Search,
+} from 'lucide-react';
 import axios from 'axios';
 
 interface ApiDetailsDrawerProps {
@@ -15,9 +31,20 @@ interface ApiDetailsDrawerProps {
 }
 
 export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'try-it-out' | 'versions'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'contract' | 'diff' | 'try-it-out' | 'versions'>('overview');
   const [versions, setVersions] = useState<ApiVersionDto[]>([]);
-  const [selectedVersion, setSelectedVersion] = useState<string>('v1');
+
+  // OpenAPI Contract State
+  const [rawSchema, setRawSchema] = useState<any | null>(null);
+  const [endpoints, setEndpoints] = useState<any[]>([]);
+  const [endpointSearch, setEndpointSearch] = useState('');
+  const [isLoadingContract, setIsLoadingContract] = useState(false);
+  const [copiedSchema, setCopiedSchema] = useState(false);
+
+  // Schema Diff State
+  const [candidateSchemaInput, setCandidateSchemaInput] = useState('');
+  const [isDiffing, setIsDiffing] = useState(false);
+  const [diffResult, setDiffResult] = useState<any | null>(null);
 
   // Try-It-Out State
   const [httpMethod, setHttpMethod] = useState<'GET' | 'POST' | 'PATCH' | 'DELETE'>('GET');
@@ -36,13 +63,92 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
   useEffect(() => {
     if (api) {
       setEndpointPath(api.basePath);
-      setSelectedVersion(api.version || 'v1');
       apisApi.getApiVersions(api.id).then(setVersions);
       setExecutionResult(null);
+      setDiffResult(null);
+
+      // Load live contract
+      setIsLoadingContract(true);
+      Promise.all([apisApi.getApiOpenApi(api.id), apisApi.getApiEndpoints(api.id)])
+        .then(([schema, epList]) => {
+          setRawSchema(schema);
+          setEndpoints(epList || []);
+          if (schema) {
+            setCandidateSchemaInput(JSON.stringify(schema, null, 2));
+          }
+        })
+        .finally(() => setIsLoadingContract(false));
     }
   }, [api]);
 
   if (!isOpen || !api) return null;
+
+  const handleCopySchema = () => {
+    if (!rawSchema) return;
+    navigator.clipboard.writeText(JSON.stringify(rawSchema, null, 2));
+    setCopiedSchema(true);
+    setTimeout(() => setCopiedSchema(false), 2000);
+  };
+
+  const handleDownloadSchema = () => {
+    if (!rawSchema) return;
+    const blob = new Blob([JSON.stringify(rawSchema, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${api.slug || 'api'}-openapi.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRunDiff = async () => {
+    if (!candidateSchemaInput.trim()) return;
+    setIsDiffing(true);
+    try {
+      const parsed = JSON.parse(candidateSchemaInput);
+      const result = await apisApi.diffApiSchema(api.id, parsed);
+      setDiffResult(result);
+    } catch (err: any) {
+      alert(`Invalid JSON or Diff Error: ${err.message}`);
+    } finally {
+      setIsDiffing(false);
+    }
+  };
+
+  const handleLoadSimulatedBreakingChange = () => {
+    if (!rawSchema) return;
+    const modified = JSON.parse(JSON.stringify(rawSchema));
+    const paths = Object.keys(modified.paths || {});
+    if (paths.length > 0) {
+      // Remove first path to simulate breaking removal
+      const removedPath = paths[0];
+      delete modified.paths[removedPath];
+
+      // Add a required query parameter to remaining path
+      const remainingPath = paths[1] || paths[0];
+      if (modified.paths[remainingPath]?.get) {
+        modified.paths[remainingPath].get.parameters = [
+          ...(modified.paths[remainingPath].get.parameters || []),
+          { name: 'mandatory_tenant_token', in: 'header', required: true },
+        ];
+      }
+    }
+    setCandidateSchemaInput(JSON.stringify(modified, null, 2));
+  };
+
+  const handleLoadSimulatedSafeChange = () => {
+    if (!rawSchema) return;
+    const modified = JSON.parse(JSON.stringify(rawSchema));
+    if (!modified.paths) modified.paths = {};
+    modified.paths[`${api.basePath}/advanced-search`] = {
+      get: {
+        summary: 'Non-breaking new endpoint for search exploration',
+        parameters: [{ name: 'query', in: 'query', required: false }],
+        responses: { '200': { description: 'Successful query' } },
+      },
+    };
+    setCandidateSchemaInput(JSON.stringify(modified, null, 2));
+  };
 
   const handleExecute = async () => {
     setIsExecuting(true);
@@ -99,9 +205,16 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
     }
   };
 
+  const filteredEndpoints = endpoints.filter(
+    (ep) =>
+      ep.path.toLowerCase().includes(endpointSearch.toLowerCase()) ||
+      (ep.summary && ep.summary.toLowerCase().includes(endpointSearch.toLowerCase())) ||
+      ep.method.toLowerCase().includes(endpointSearch.toLowerCase())
+  );
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end bg-background/80 backdrop-blur-xs animate-fade-in">
-      <div className="w-full max-w-2xl bg-card border-l border-border shadow-2xl h-full flex flex-col justify-between overflow-hidden">
+      <div className="w-full max-w-3xl bg-card border-l border-border shadow-2xl h-full flex flex-col justify-between overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b border-border flex items-start justify-between bg-muted/20">
           <div>
@@ -123,20 +236,40 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-border px-6 bg-card">
+        <div className="flex border-b border-border px-6 bg-card overflow-x-auto">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors ${
+            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors whitespace-nowrap ${
               activeTab === 'overview'
                 ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            Overview & Specifications
+            Overview & Specs
+          </button>
+          <button
+            onClick={() => setActiveTab('contract')}
+            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === 'contract'
+                ? 'border-primary text-primary font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" /> OpenAPI Contract ({endpoints.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('diff')}
+            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === 'diff'
+                ? 'border-primary text-primary font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <GitCompare className="w-3.5 h-3.5" /> Schema Diff & Breaking Changes
           </button>
           <button
             onClick={() => setActiveTab('try-it-out')}
-            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'try-it-out'
                 ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -146,7 +279,7 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
           </button>
           <button
             onClick={() => setActiveTab('versions')}
-            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors ${
+            className={`px-4 py-2.5 text-xs font-medium border-b-2 cursor-pointer transition-colors whitespace-nowrap ${
               activeTab === 'versions'
                 ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -161,7 +294,9 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono">Description</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono">
+                  Description
+                </h3>
                 <p className="text-sm text-foreground">{api.description || 'No description provided.'}</p>
               </div>
 
@@ -194,9 +329,11 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
               <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                    <FileCode className="w-4 h-4 text-primary" /> Interactive OpenAPI Swagger UI
+                    <FileCode className="w-4 h-4 text-primary" /> Gateway Unified Swagger UI
                   </span>
-                  <p className="text-xs text-muted-foreground">View interactive schema explorer with full payload contracts</p>
+                  <p className="text-xs text-muted-foreground">
+                    Aggregated interactive documentation across all APIGuard services
+                  </p>
                 </div>
                 <a
                   href="http://localhost:3000/docs"
@@ -207,6 +344,197 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
                   Open /docs <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
+            </div>
+          )}
+
+          {activeTab === 'contract' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={endpointSearch}
+                    onChange={(e) => setEndpointSearch(e.target.value)}
+                    placeholder="Search endpoints by path or method..."
+                    className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-muted border border-border text-xs text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={handleCopySchema} leftIcon={copiedSchema ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}>
+                    {copiedSchema ? 'Copied' : 'Copy JSON'}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleDownloadSchema} leftIcon={<Download className="w-3.5 h-3.5" />}>
+                    Download
+                  </Button>
+                </div>
+              </div>
+
+              {isLoadingContract ? (
+                <p className="text-xs text-muted-foreground py-8 text-center">Loading live OpenAPI contract...</p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    {filteredEndpoints.length > 0 ? (
+                      filteredEndpoints.map((ep, idx) => {
+                        const methodColors: Record<string, string> = {
+                          GET: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+                          POST: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+                          PATCH: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                          PUT: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                          DELETE: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
+                        };
+
+                        return (
+                          <div
+                            key={idx}
+                            className="p-3 rounded-lg border border-border bg-muted/30 flex items-center justify-between gap-3"
+                          >
+                            <div className="flex items-center gap-3 overflow-hidden">
+                              <span
+                                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+                                  methodColors[ep.method] || 'bg-muted text-foreground'
+                                }`}
+                              >
+                                {ep.method}
+                              </span>
+                              <span className="font-mono text-xs text-foreground truncate">{ep.path}</span>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground truncate text-right max-w-xs font-sans">
+                              {ep.summary || ep.description || 'Endpoint operation'}
+                            </span>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="text-xs text-muted-foreground py-4 text-center">No endpoints matching search filter.</p>
+                    )}
+                  </div>
+
+                  {rawSchema && (
+                    <details className="mt-4 border border-border rounded-lg bg-black/60 p-3 text-xs font-mono">
+                      <summary className="cursor-pointer text-muted-foreground font-semibold hover:text-foreground">
+                        Raw OpenAPI 3.0 Document JSON
+                      </summary>
+                      <pre className="mt-3 text-emerald-400 max-h-60 overflow-y-auto whitespace-pre-wrap text-[11px]">
+                        {JSON.stringify(rawSchema, null, 2)}
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'diff' && (
+            <div className="space-y-4 text-xs font-sans">
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-1">
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <GitCompare className="w-4 h-4 text-primary" /> OpenAPI Breaking Change Analyzer
+                </span>
+                <p className="text-muted-foreground text-[11px]">
+                  Compare the live specification against a proposed schema to detect removed routes, added required parameters, or altered payload structures before publishing.
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleLoadSimulatedBreakingChange}>
+                  Simulate Breaking Change
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleLoadSimulatedSafeChange}>
+                  Simulate Safe Addition
+                </Button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-muted-foreground block">
+                  Candidate Target OpenAPI Schema (JSON)
+                </label>
+                <textarea
+                  rows={6}
+                  value={candidateSchemaInput}
+                  onChange={(e) => setCandidateSchemaInput(e.target.value)}
+                  className="w-full p-2.5 rounded-lg bg-muted border border-border font-mono text-[11px] text-foreground"
+                />
+              </div>
+
+              <Button
+                onClick={handleRunDiff}
+                isLoading={isDiffing}
+                className="w-full"
+                leftIcon={<GitCompare className="w-3.5 h-3.5" />}
+              >
+                Analyze Schema Compatibility
+              </Button>
+
+              {diffResult && (
+                <div className="space-y-3 pt-4 border-t border-border animate-fade-in">
+                  <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/40">
+                    <div className="flex items-center gap-2">
+                      {diffResult.isCompatible ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      ) : (
+                        <AlertTriangle className="w-5 h-5 text-rose-500" />
+                      )}
+                      <div>
+                        <span className="font-bold text-sm block">
+                          {diffResult.isCompatible ? 'Fully Backward-Compatible' : 'Breaking Changes Detected'}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground font-mono">
+                          {diffResult.breakingChangesCount} breaking · {diffResult.nonBreakingChangesCount} non-breaking
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-xs px-2.5 py-1 rounded-full font-bold uppercase ${
+                        diffResult.isCompatible
+                          ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                          : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
+                      }`}
+                    >
+                      {diffResult.isCompatible ? 'SAFE' : 'BREAKING'}
+                    </span>
+                  </div>
+
+                  {diffResult.breakingChanges.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wide">
+                        Breaking Issues (Requires Major Version Bump)
+                      </span>
+                      <div className="space-y-1">
+                        {diffResult.breakingChanges.map((change: string, i: number) => (
+                          <div
+                            key={i}
+                            className="p-2 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 font-mono text-[11px] flex items-center gap-2"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+                            {change}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {diffResult.nonBreakingChanges.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-bold text-emerald-500 uppercase tracking-wide">
+                        Non-Breaking Additions (Safe for Minor/Patch Release)
+                      </span>
+                      <div className="space-y-1">
+                        {diffResult.nonBreakingChanges.map((change: string, i: number) => (
+                          <div
+                            key={i}
+                            className="p-2 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[11px] flex items-center gap-2"
+                          >
+                            <Check className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                            {change}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -264,7 +592,9 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
 
               {['POST', 'PATCH', 'PUT'].includes(httpMethod) && (
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-muted-foreground block font-sans">Request Body (JSON)</label>
+                  <label className="text-[11px] font-semibold text-muted-foreground block font-sans">
+                    Request Body (JSON)
+                  </label>
                   <textarea
                     rows={4}
                     value={requestBodyInput}
@@ -330,7 +660,9 @@ export function ApiDetailsDrawer({ api, isOpen, onClose }: ApiDetailsDrawerProps
                         {ver.status}
                       </span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">Released: {formatRelativeTime(ver.releaseDate || ver.createdAt)}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      Released: {formatRelativeTime(ver.releaseDate || ver.createdAt)}
+                    </span>
                   </div>
                   <span className="text-xs text-muted-foreground font-sans">
                     {ver.status === 'ACTIVE' ? 'Default Routing Version' : 'Deprecated'}

@@ -1,12 +1,13 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Switch } from '../../components/ui/Switch'
 import { CreateAlertRuleFormData, AlertSeverity, AlertOperator } from '../../types/alert.types'
+import { BackendService } from '../../types/service.types'
 import { alertsApi } from '../../api/alerts.api'
-import { mockBackendServices } from '../../mocks/services.mock'
+import { servicesApi } from '../../api/services.api'
 import { useToast } from '../../hooks/useToast'
 import { Bell, Plus } from 'lucide-react'
 
@@ -19,6 +20,7 @@ export interface CreateAlertModalProps {
 export function CreateAlertModal({ isOpen, onClose, onSuccess }: CreateAlertModalProps) {
   const { showToast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [services, setServices] = useState<BackendService[]>([])
 
   const [formData, setFormData] = useState<CreateAlertRuleFormData>({
     name: '',
@@ -28,10 +30,16 @@ export function CreateAlertModal({ isOpen, onClose, onSuccess }: CreateAlertModa
     unit: '%',
     evaluationPeriod: '5m',
     severity: 'CRITICAL',
-    serviceId: 'srv-order',
+    serviceId: '',
     notificationChannels: ['Slack #ops-critical', 'PagerDuty On-Call'],
     enabled: true,
   })
+
+  useEffect(() => {
+    if (isOpen) {
+      servicesApi.getServices().then((list) => setServices(list || []))
+    }
+  }, [isOpen])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -95,7 +103,7 @@ export function CreateAlertModal({ isOpen, onClose, onSuccess }: CreateAlertModa
               onChange={(e) => setFormData({ ...formData, serviceId: e.target.value })}
             >
               <option value="">Entire Gateway Fleet</option>
-              {mockBackendServices.map((s) => (
+              {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

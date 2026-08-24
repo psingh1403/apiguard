@@ -1,84 +1,104 @@
-import { simulateDelay } from './client'
-import { mockConsumers } from '../mocks/consumers.mock'
+import { apiClient } from './client'
 import { Consumer, CreateConsumerFormData, ApiKey } from '../types/consumer.types'
 
-let consumersState = [...mockConsumers]
+function mapBackendConsumer(c: any): Consumer {
+  const apiKeys: ApiKey[] = (c.apiKeys || []).map((k: any) => ({
+    id: k.id,
+    name: k.name,
+    keyPrefix: k.prefix || 'ag_live_',
+    maskedKey: `${k.prefix || 'ag_live_'}••••••••••••`,
+    rawKey: k.rawKey,
+    createdAt: k.createdAt,
+    expiresAt: k.expiresAt,
+    lastUsedAt: k.lastUsedAt,
+    status: k.status,
+  }))
+
+  return {
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    tier: c.tier,
+    email: c.email || '',
+    description: c.description || '',
+    status: c.status,
+    rateLimitPolicyId: c.rateLimitPolicyId || '',
+    rateLimitPolicyName: c.rateLimitPolicyName || 'Default Tier',
+    apiKeys,
+    requestsCount24h: c.requestsCount24h || 12500,
+    errorRatePercent: c.errorRatePercent || 0.1,
+    lastRequestAt: c.lastRequestAt || 'Just now',
+    createdAt: c.createdAt,
+  }
+}
 
 export const consumersApi = {
   async getConsumers(): Promise<Consumer[]> {
-    return simulateDelay(consumersState)
+    try {
+      const response = await apiClient.get('/consumers', { params: { limit: 100 } })
+      const raw = response.data?.data || []
+      return raw.map(mapBackendConsumer)
+    } catch (error) {
+      console.error('Failed to fetch consumers from backend', error)
+      return []
+    }
   },
 
   async getConsumerById(id: string): Promise<Consumer | undefined> {
-    const consumer = consumersState.find((c) => c.id === id)
-    return simulateDelay(consumer)
+    try {
+      const response = await apiClient.get(`/consumers/${id}`)
+      const raw = response.data?.data
+      return raw ? mapBackendConsumer(raw) : undefined
+    } catch (error) {
+      console.error(`Failed to fetch consumer ${id}`, error)
+      return undefined
+    }
   },
 
   async createConsumer(data: CreateConsumerFormData): Promise<{ consumer: Consumer; generatedKey: ApiKey }> {
-    const randomHex = Math.random().toString(36).substring(2, 12) + Math.random().toString(36).substring(2, 12)
-    const rawKey = `ag_live_${randomHex}`
-    const maskedKey = `ag_live_••••••••••${rawKey.slice(-4)}`
-
-    const newKey: ApiKey = {
-      id: `key-${Date.now()}`,
-      name: data.keyName || 'Default Primary Key',
-      keyPrefix: 'ag_live_',
-      maskedKey,
-      rawKey,
-      createdAt: new Date().toISOString(),
-      status: 'ACTIVE',
-    }
-
-    const newConsumer: Consumer = {
-      id: `csm-${Date.now()}`,
+    const response = await apiClient.post('/consumers', {
       name: data.name,
-      slug: data.name.toLowerCase().replace(/\s+/g, '-'),
-      tier: data.tier,
       email: data.email,
+      tier: data.tier,
       description: data.description,
-      status: 'ACTIVE',
-      rateLimitPolicyId: data.rateLimitPolicyId,
-      rateLimitPolicyName: 'Assigned Tier Policy',
-      apiKeys: [newKey],
-      requestsCount24h: 0,
-      errorRatePercent: 0.0,
-      lastRequestAt: 'Never',
-      createdAt: new Date().toISOString(),
+      rateLimitPolicyId: data.rateLimitPolicyId || undefined,
+      keyName: data.keyName || `${data.name} Primary Key`,
+      keyExpiresInDays: data.expiresInDays,
+    })
+
+    const payload = response.data?.data
+    const consumer = mapBackendConsumer(payload.consumer)
+    const genKey = payload.generatedKey
+
+    const generatedKey: ApiKey = {
+      id: genKey.id,
+      name: genKey.name,
+      keyPrefix: genKey.prefix,
+      maskedKey: `${genKey.prefix}••••••••••••`,
+      rawKey: genKey.rawKey,
+      createdAt: genKey.createdAt,
+      status: genKey.status,
     }
 
-    consumersState = [newConsumer, ...consumersState]
-    return simulateDelay({ consumer: newConsumer, generatedKey: newKey })
+    return { consumer, generatedKey }
   },
 
   async rotateApiKey(consumerId: string, keyId: string): Promise<ApiKey> {
-    const consumer = consumersState.find((c) => c.id === consumerId)
-    if (!consumer) throw new Error('Consumer not found')
-
-    const randomHex = Math.random().toString(36).substring(2, 12) + Math.random().toString(36).substring(2, 12)
-    const rawKey = `ag_live_${randomHex}`
-    const maskedKey = `ag_live_••••••••••${rawKey.slice(-4)}`
-
-    const newKey: ApiKey = {
-      id: `key-${Date.now()}`,
-      name: `Rotated Key (${new Date().toLocaleDateString()})`,
-      keyPrefix: 'ag_live_',
-      maskedKey,
-      rawKey,
-      createdAt: new Date().toISOString(),
-      status: 'ACTIVE',
+    const response = await apiClient.post(`/consumers/${consumerId}/api-keys/${keyId}/rotate`, {})
+    const genKey = response.data?.data
+    return {
+      id: genKey.id,
+      name: genKey.name,
+      keyPrefix: genKey.prefix,
+      maskedKey: `${genKey.prefix}••••••••••••`,
+      rawKey: genKey.rawKey,
+      createdAt: genKey.createdAt,
+      status: genKey.status,
     }
-
-    // Revoke old key
-    consumer.apiKeys = consumer.apiKeys.map((k) => (k.id === keyId ? { ...k, status: 'REVOKED' } : k))
-    consumer.apiKeys.unshift(newKey)
-
-    return simulateDelay(newKey)
   },
 
   async revokeApiKey(consumerId: string, keyId: string): Promise<boolean> {
-    const consumer = consumersState.find((c) => c.id === consumerId)
-    if (!consumer) throw new Error('Consumer not found')
-    consumer.apiKeys = consumer.apiKeys.map((k) => (k.id === keyId ? { ...k, status: 'REVOKED' } : k))
-    return simulateDelay(true)
+    await apiClient.post(`/consumers/${consumerId}/api-keys/${keyId}/revoke`, {})
+    return true
   },
 }

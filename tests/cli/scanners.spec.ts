@@ -37,7 +37,7 @@ describe('Static Analysis Scanners', () => {
       expect(result.findings[0].category).toBe('security');
     });
 
-    it('should detect dangerous eval() and Function constructor usage', async () => {
+    it('should detect dangerous dynamic code execution and Function constructor usage', async () => {
       const vulnerableFile = path.join(tempDir, 'dynamic.ts');
       const payload = ['const calculate = ev', 'al(userInput);'].join('');
       fs.writeFileSync(vulnerableFile, payload, 'utf-8');

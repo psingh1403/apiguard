@@ -22,7 +22,7 @@ export class ApiKeyRepository {
     };
   }
 
-  async findAll(userId?: string, status?: ApiKeyStatus): Promise<ApiKeyDto[]> {
+  async findAll(userId?: string, status?: ApiKeyStatus, consumerId?: string): Promise<ApiKeyDto[]> {
     let sql = 'SELECT * FROM api_keys';
     const params: any[] = [];
     const conditions: string[] = [];
@@ -30,6 +30,10 @@ export class ApiKeyRepository {
     if (userId) {
       params.push(userId);
       conditions.push(`user_id = $${params.length}`);
+    }
+    if (consumerId) {
+      params.push(consumerId);
+      conditions.push(`consumer_id = $${params.length}`);
     }
     if (status) {
       params.push(status);
@@ -43,6 +47,10 @@ export class ApiKeyRepository {
 
     const res = await this.db.query(sql, params);
     return res.rows.map((r) => this.mapRowToDto(r));
+  }
+
+  async findByConsumerId(consumerId: string): Promise<ApiKeyDto[]> {
+    return this.findAll(undefined, undefined, consumerId);
   }
 
   async findById(id: string): Promise<ApiKeyDto | null> {
@@ -62,12 +70,13 @@ export class ApiKeyRepository {
     prefix: string;
     keyHash: string;
     userId?: string;
+    consumerId?: string;
     scopes?: string[];
     expiresAt?: Date;
   }): Promise<ApiKeyDto> {
     const sql = `
-      INSERT INTO api_keys (name, prefix, key_hash, user_id, status, scopes, expires_at)
-      VALUES ($1, $2, $3, $4, 'ACTIVE', $5, $6)
+      INSERT INTO api_keys (name, prefix, key_hash, user_id, consumer_id, status, scopes, expires_at)
+      VALUES ($1, $2, $3, $4, $5, 'ACTIVE', $6, $7)
       RETURNING *
     `;
     const res = await this.db.query(sql, [
@@ -75,6 +84,7 @@ export class ApiKeyRepository {
       data.prefix,
       data.keyHash,
       data.userId || null,
+      data.consumerId || null,
       data.scopes || ['*'],
       data.expiresAt || null,
     ]);
@@ -115,3 +125,4 @@ export class ApiKeyRepository {
     return (res.rowCount ?? 0) > 0;
   }
 }
+

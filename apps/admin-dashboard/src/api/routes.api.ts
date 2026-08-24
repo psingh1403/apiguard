@@ -1,90 +1,69 @@
-import { simulateDelay } from './client'
-import { mockRoutes } from '../mocks/routes.mock'
+import { apiClient } from './client'
 import { Route, RouteFormData } from '../types/route.types'
-
-let routesState = [...mockRoutes]
 
 export const routesApi = {
   async getRoutes(filter?: { search?: string; method?: string; serviceId?: string; authType?: string; enabled?: boolean }): Promise<Route[]> {
-    let result = [...routesState]
-    if (filter?.search) {
-      const q = filter.search.toLowerCase()
-      result = result.filter((r) => r.path.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.serviceName.toLowerCase().includes(q))
+    try {
+      const response = await apiClient.get('/routes', {
+        params: {
+          search: filter?.search,
+          method: filter?.method !== 'ALL' ? filter?.method : undefined,
+          serviceId: filter?.serviceId !== 'ALL' ? filter?.serviceId : undefined,
+          authType: filter?.authType !== 'ALL' ? filter?.authType : undefined,
+          enabled: filter?.enabled,
+          limit: 100,
+        },
+      })
+      return response.data?.data || []
+    } catch (error) {
+      console.error('Failed to fetch routes from backend', error)
+      return []
     }
-    if (filter?.method && filter.method !== 'ALL') {
-      result = result.filter((r) => r.method === filter.method)
-    }
-    if (filter?.serviceId && filter.serviceId !== 'ALL') {
-      result = result.filter((r) => r.serviceId === filter.serviceId)
-    }
-    if (filter?.authType && filter.authType !== 'ALL') {
-      result = result.filter((r) => r.authType === filter.authType)
-    }
-    if (filter?.enabled !== undefined) {
-      result = result.filter((r) => r.enabled === filter.enabled)
-    }
-    return simulateDelay(result)
   },
 
   async getRouteById(id: string): Promise<Route | undefined> {
-    const route = routesState.find((r) => r.id === id)
-    return simulateDelay(route)
+    try {
+      const response = await apiClient.get(`/routes/${id}`)
+      return response.data?.data
+    } catch (error) {
+      console.error(`Failed to fetch route ${id}`, error)
+      return undefined
+    }
   },
 
   async createRoute(data: RouteFormData): Promise<Route> {
-    const newRoute: Route = {
-      id: `rt-${Date.now()}`,
+    const response = await apiClient.post('/routes', {
       name: data.name,
       path: data.path,
       method: data.method,
       serviceId: data.serviceId,
-      serviceName: data.serviceId === 'srv-user' ? 'User Service' : data.serviceId === 'srv-product' ? 'Product Service' : 'Order Service',
       targetUrl: data.targetUrl,
       authType: data.authType,
-      rateLimitPolicyId: data.rateLimitPolicyId,
-      rateLimitPolicyName: data.rateLimitPolicyId ? 'Assigned Policy' : undefined,
-      rateLimitFormatted: '500 / min',
-      timeoutMs: data.timeoutMs,
-      retryCount: data.retryCount,
+      rateLimitPolicyId: data.rateLimitPolicyId || undefined,
+      timeoutMs: Number(data.timeoutMs) || 5000,
+      retryCount: Number(data.retryCount) || 2,
       corsEnabled: data.corsEnabled,
       enabled: data.enabled,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      requestsCount24h: 0,
-      avgLatencyMs: 0,
-      errorRatePercent: 0.0,
-      plugins: [
-        { id: 'p1', name: 'W3C Trace Context Propagation', enabled: true },
-      ],
-    }
-    routesState = [newRoute, ...routesState]
-    return simulateDelay(newRoute)
+    })
+    return response.data?.data
   },
 
   async updateRoute(id: string, data: Partial<RouteFormData>): Promise<Route> {
-    const idx = routesState.findIndex((r) => r.id === id)
-    if (idx === -1) throw new Error('Route not found')
-    routesState[idx] = {
-      ...routesState[idx],
+    const response = await apiClient.patch(`/routes/${id}`, {
       ...data,
-      updatedAt: new Date().toISOString(),
-    }
-    return simulateDelay(routesState[idx])
+      timeoutMs: data.timeoutMs ? Number(data.timeoutMs) : undefined,
+      retryCount: data.retryCount !== undefined ? Number(data.retryCount) : undefined,
+    })
+    return response.data?.data
   },
 
   async toggleRoute(id: string, enabled: boolean): Promise<Route> {
-    const idx = routesState.findIndex((r) => r.id === id)
-    if (idx === -1) throw new Error('Route not found')
-    routesState[idx] = {
-      ...routesState[idx],
-      enabled,
-      updatedAt: new Date().toISOString(),
-    }
-    return simulateDelay(routesState[idx])
+    const response = await apiClient.patch(`/routes/${id}/status`, { enabled })
+    return response.data?.data
   },
 
   async deleteRoute(id: string): Promise<boolean> {
-    routesState = routesState.filter((r) => r.id !== id)
-    return simulateDelay(true)
+    await apiClient.delete(`/routes/${id}`)
+    return true
   },
 }

@@ -26,20 +26,26 @@ const SENSITIVE_KEYS = new Set([
   'creditcard',
 ]);
 
-export function redactSensitiveData(data: unknown): unknown {
+export function redactSensitiveData(data: unknown, seen = new WeakSet(), depth = 0): unknown {
   if (data === null || data === undefined) return data;
   if (typeof data !== 'object') return data;
+  if (depth > 6) return '[MAX_DEPTH]';
+
+  if (seen.has(data as object)) {
+    return '[CIRCULAR]';
+  }
+  seen.add(data as object);
 
   if (Array.isArray(data)) {
-    return data.map(redactSensitiveData);
+    return data.map((item) => redactSensitiveData(item, seen, depth + 1));
   }
 
   const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
     if (SENSITIVE_KEYS.has(key.toLowerCase())) {
       sanitized[key] = '[REDACTED]';
-    } else if (typeof value === 'object') {
-      sanitized[key] = redactSensitiveData(value);
+    } else if (typeof value === 'object' && value !== null) {
+      sanitized[key] = redactSensitiveData(value, seen, depth + 1);
     } else {
       sanitized[key] = value;
     }

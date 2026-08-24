@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Route } from '../../../types/route.types';
+import { BackendService } from '../../../types/service.types';
 import { routesApi } from '../../../api/routes.api';
+import { servicesApi } from '../../../api/services.api';
 import { useToast } from '../../../hooks/useToast';
 
 export function useRoutes() {
   const { showToast } = useToast();
   const [routes, setRoutes] = useState<Route[]>([]);
+  const [services, setServices] = useState<BackendService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [methodFilter, setMethodFilter] = useState('ALL');
@@ -16,6 +19,10 @@ export function useRoutes() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  useEffect(() => {
+    servicesApi.getServices().then((svcList) => setServices(svcList || []));
+  }, []);
 
   const loadRoutes = async () => {
     setIsLoading(true);
@@ -62,6 +69,7 @@ export function useRoutes() {
 
   return {
     routes,
+    services,
     isLoading,
     searchQuery,
     setSearchQuery,

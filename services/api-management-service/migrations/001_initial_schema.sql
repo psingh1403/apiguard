@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS services (
 CREATE INDEX IF NOT EXISTS idx_services_slug ON services(slug);
 CREATE INDEX IF NOT EXISTS idx_services_status ON services(status);
 
+DROP TRIGGER IF EXISTS update_services_updated_at ON services;
 CREATE TRIGGER update_services_updated_at
     BEFORE UPDATE ON services
     FOR EACH ROW
@@ -67,6 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_apis_service_id ON apis(service_id);
 CREATE INDEX IF NOT EXISTS idx_apis_base_path ON apis(base_path);
 CREATE INDEX IF NOT EXISTS idx_apis_status ON apis(status);
 
+DROP TRIGGER IF EXISTS update_apis_updated_at ON apis;
 CREATE TRIGGER update_apis_updated_at
     BEFORE UPDATE ON apis
     FOR EACH ROW
@@ -89,6 +91,7 @@ CREATE TABLE IF NOT EXISTS api_versions (
 CREATE INDEX IF NOT EXISTS idx_api_versions_api_id ON api_versions(api_id);
 CREATE INDEX IF NOT EXISTS idx_api_versions_version ON api_versions(version);
 
+DROP TRIGGER IF EXISTS update_api_versions_updated_at ON api_versions;
 CREATE TRIGGER update_api_versions_updated_at
     BEFORE UPDATE ON api_versions
     FOR EACH ROW
@@ -115,6 +118,7 @@ CREATE INDEX IF NOT EXISTS idx_api_keys_prefix ON api_keys(prefix);
 CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_api_keys_status ON api_keys(status);
 
+DROP TRIGGER IF EXISTS update_api_keys_updated_at ON api_keys;
 CREATE TRIGGER update_api_keys_updated_at
     BEFORE UPDATE ON api_keys
     FOR EACH ROW

@@ -1,11 +1,12 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { CreateConsumerFormData, ConsumerTier, ApiKey } from '../../types/consumer.types'
-import { mockRateLimitPolicies } from '../../mocks/rateLimits.mock'
+import { RateLimitPolicy } from '../../types/rateLimit.types'
 import { consumersApi } from '../../api/consumers.api'
+import { rateLimitsApi } from '../../api/rateLimits.api'
 import { useToast } from '../../hooks/useToast'
 import { Key, Copy, Check, AlertTriangle, Plus } from 'lucide-react'
 
@@ -20,15 +21,27 @@ export function CreateConsumerModal({ isOpen, onClose, onSuccess }: CreateConsum
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [generatedKey, setGeneratedKey] = useState<ApiKey | null>(null)
   const [copied, setCopied] = useState(false)
+  const [policies, setPolicies] = useState<RateLimitPolicy[]>([])
 
   const [formData, setFormData] = useState<CreateConsumerFormData>({
     name: '',
     tier: 'ENTERPRISE',
     email: '',
     description: '',
-    rateLimitPolicyId: 'pol-partner-apikey',
+    rateLimitPolicyId: '',
     keyName: 'Primary API Key',
   })
+
+  useEffect(() => {
+    if (isOpen) {
+      rateLimitsApi.getPolicies().then((pList) => {
+        setPolicies(pList || [])
+        if (pList && pList.length > 0 && !formData.rateLimitPolicyId) {
+          setFormData((prev) => ({ ...prev, rateLimitPolicyId: pList[0].id }))
+        }
+      })
+    }
+  }, [isOpen])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -166,7 +179,7 @@ export function CreateConsumerModal({ isOpen, onClose, onSuccess }: CreateConsum
               value={formData.rateLimitPolicyId}
               onChange={(e) => setFormData({ ...formData, rateLimitPolicyId: e.target.value })}
             >
-              {mockRateLimitPolicies.map((p) => (
+              {policies.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.limit} req/{p.window.toLowerCase()})
                 </option>

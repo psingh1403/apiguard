@@ -13,10 +13,16 @@ export async function runMigrations() {
   const pool = new Pool({ connectionString: config.DATABASE_URL });
 
   try {
-    const migrationFile = path.resolve(__dirname, '../migrations/001_initial_schema.sql');
-    const sql = fs.readFileSync(migrationFile, 'utf8');
+    const migrationsDir = path.resolve(__dirname, '../migrations');
+    const files = fs.readdirSync(migrationsDir)
+      .filter((f) => f.endsWith('.sql') && !f.includes('seed'))
+      .sort();
 
-    await pool.query(sql);
+    for (const file of files) {
+      logger.info(`Executing migration: ${file}`);
+      const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+      await pool.query(sql);
+    }
     logger.info('api_management_db migrations executed successfully!');
   } catch (error) {
     logger.error('Failed to run api_management_db migrations', error);

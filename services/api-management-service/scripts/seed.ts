@@ -13,10 +13,16 @@ export async function runSeeds() {
   const pool = new Pool({ connectionString: config.DATABASE_URL });
 
   try {
-    const seedFile = path.resolve(__dirname, '../migrations/002_seed_api_management.sql');
-    const sql = fs.readFileSync(seedFile, 'utf8');
+    const migrationsDir = path.resolve(__dirname, '../migrations');
+    const files = fs.readdirSync(migrationsDir)
+      .filter((f) => f.endsWith('.sql') && f.includes('seed'))
+      .sort();
 
-    await pool.query(sql);
+    for (const file of files) {
+      logger.info(`Executing seed: ${file}`);
+      const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+      await pool.query(sql);
+    }
     logger.info('api_management_db seed data inserted successfully!');
   } catch (error) {
     logger.error('Failed to seed api_management_db', error);

@@ -1,6 +1,6 @@
 export type Environment = 'development' | 'staging' | 'production'
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS' | 'HEAD'
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS' | 'HEAD' | 'ALL'
 
 export type HealthStatus = 'healthy' | 'degraded' | 'down'
 

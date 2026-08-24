@@ -78,6 +78,8 @@ export class ApiguardCli {
         console.log('ℹ No staged files detected for commit. Skipping static analysis.');
         return 0;
       }
+    } else {
+      targetFiles = this.collectAllFiles(this.rootDir);
     }
 
     // Filter out ignore patterns
@@ -143,5 +145,32 @@ export class ApiguardCli {
   public async gate(options: ScanOptions = {}): Promise<number> {
     // Convenience command: runs scan and strictly returns quality gate exit code
     return this.scan(options);
+  }
+
+  private collectAllFiles(rootDir: string): string[] {
+    const results: string[] = [];
+    const walk = (dir: string) => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === 'dist' ||
+          entry.name === '.git' ||
+          entry.name === '.turbo'
+        ) {
+          continue;
+        }
+        if (entry.isDirectory()) {
+          walk(full);
+        } else {
+          results.push(path.relative(rootDir, full).replace(/\\/g, '/'));
+        }
+      }
+    };
+    try {
+      walk(rootDir);
+    } catch {}
+    return results;
   }
 }

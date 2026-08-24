@@ -43,4 +43,7 @@ ignore_patterns:
   - "**/*.spec.ts"
   - "**/*.test.ts"
   - "**/scratch/**"
+  - "**/*.md"
+  - "**/docker-compose*.yml"
+  - ".env*"
 

@@ -52,6 +52,7 @@ export function MethodBadge({ method }: { method: HttpMethod | string }) {
     DELETE: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
     OPTIONS: 'bg-gray-500/15 text-gray-400 border-gray-500/30',
     HEAD: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+    ALL: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30',
   }
 
   return (

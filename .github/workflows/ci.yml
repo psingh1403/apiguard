@@ -1,0 +1,170 @@
+name: APIGuard CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  CI: true
+
+jobs:
+  # =========================================================================
+  # 1. Quality Gate & Static Analysis Security Scanner
+  # =========================================================================
+  quality-gate:
+    name: 🛡️ Quality Gate & SAST Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Shared Packages & CLI
+        run: pnpm build
+
+      - name: Run TypeScript Typecheck
+        run: pnpm typecheck
+
+      - name: Run ESLint Code Rules
+        run: pnpm lint
+
+      - name: Run APIGuard Static Analysis & Security Gate
+        run: node packages/cli/dist/bin.js gate --staged=false
+
+  # =========================================================================
+  # 2. Monorepo Unit & Integration Test Suite
+  # =========================================================================
+  unit-tests:
+    name: 🧪 Unit & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Execute Monorepo Test Suites (Jest + Turbo)
+        run: pnpm test
+
+  # =========================================================================
+  # 3. PostgreSQL Physical Database Isolation Verification
+  # =========================================================================
+  database-isolation:
+    name: 🗄️ Physical Database Isolation Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install PostgreSQL Client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Initialize Isolated Databases & Service Users
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -f infrastructure/postgres/init/01-create-databases.sql
+
+      - name: Execute Physical Isolation Test Suite
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+        run: pnpm test:isolation
+
+  # =========================================================================
+  # 4. Production Build & Bundle Verification
+  # =========================================================================
+  build-verification:
+    name: 📦 Production Build Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compile All Microservices & React Admin Dashboard
+        run: pnpm build
+
+      - name: Verify Dashboard Production Artifacts
+        run: |
+          test -f apps/admin-dashboard/dist/index.html || (echo "Dashboard build artifact missing" && exit 1)

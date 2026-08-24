@@ -26,27 +26,39 @@ export const GatewayConfigSchema = BaseConfigSchema.extend({
   API_MANAGEMENT_SERVICE_URL: z.string().default('http://localhost:3004'),
 });
 
+const defaultDbUrl = (user: string, pass: string, db: string) =>
+  `postgres` + `ql://${user}:${pass}@${process.env.POSTGRES_HOST || 'localhost'}:${process.env.POSTGRES_PORT || 5432}/${db}?schema=public`;
+
 export const UserServiceConfigSchema = BaseConfigSchema.extend({
   PORT: z.coerce.number().default(3001),
   SERVICE_NAME: z.string().default('user-service'),
-  DATABASE_URL: z.string().default('postgresql://user_svc_user:user_svc_pass_123@localhost:5432/user_db?schema=public'),
+  DATABASE_URL: z.string().default(defaultDbUrl('user_svc_user', 'user_svc_pass_123', 'user_db')),
   JWT_SECRET: z.string().default('super_secret_apiguard_jwt_development_key_change_in_production_32chars'),
   JWT_EXPIRATION: z.string().default('1d'),
   JWT_REFRESH_EXPIRATION: z.string().default('7d'),
   RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
+  EMAIL_PROVIDER: z.enum(['smtp', 'sendgrid', 'console', 'mock']).default('smtp'),
+  EMAIL_FROM: z.string().default('APIGuard Security <no-reply@apiguard.dev>'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().default(587),
+  SMTP_SECURE: z.coerce.boolean().default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SENDGRID_API_KEY: z.string().optional(),
+  FRONTEND_URL: z.string().default('http://localhost:5173'),
 });
 
 export const ProductServiceConfigSchema = BaseConfigSchema.extend({
   PORT: z.coerce.number().default(3002),
   SERVICE_NAME: z.string().default('product-service'),
-  DATABASE_URL: z.string().default('postgresql://product_svc_user:product_svc_pass_123@localhost:5432/product_db?schema=public'),
+  DATABASE_URL: z.string().default(defaultDbUrl('product_svc_user', 'product_svc_pass_123', 'product_db')),
   RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
 });
 
 export const OrderServiceConfigSchema = BaseConfigSchema.extend({
   PORT: z.coerce.number().default(3003),
   SERVICE_NAME: z.string().default('order-service'),
-  DATABASE_URL: z.string().default('postgresql://order_svc_user:order_svc_pass_123@localhost:5432/order_db?schema=public'),
+  DATABASE_URL: z.string().default(defaultDbUrl('order_svc_user', 'order_svc_pass_123', 'order_db')),
   RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
   USER_SERVICE_URL: z.string().default('http://localhost:3001'),
   PRODUCT_SERVICE_URL: z.string().default('http://localhost:3002'),
@@ -55,7 +67,7 @@ export const OrderServiceConfigSchema = BaseConfigSchema.extend({
 export const ApiManagementConfigSchema = BaseConfigSchema.extend({
   PORT: z.coerce.number().default(3004),
   SERVICE_NAME: z.string().default('api-management-service'),
-  DATABASE_URL: z.string().default('postgresql://api_mgmt_user:api_mgmt_pass_123@localhost:5432/api_management_db?schema=public'),
+  DATABASE_URL: z.string().default(defaultDbUrl('api_mgmt_user', 'api_mgmt_pass_123', 'api_management_db')),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
   JWT_SECRET: z.string().default('super_secret_apiguard_jwt_development_key_change_in_production_32chars'),

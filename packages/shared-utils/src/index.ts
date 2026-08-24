@@ -42,9 +42,12 @@ export function generateApiKey(prefix = 'ag_live'): {
 export function createSuccessResponse<T>(
   data: T,
   requestId: string,
-  durationMs?: number,
+  durationOrMeta?: number | Record<string, unknown>,
   correlationId?: string
 ): ApiResponse<T> {
+  const extraMeta = typeof durationOrMeta === 'object' && durationOrMeta !== null ? durationOrMeta : {};
+  const durationMs = typeof durationOrMeta === 'number' ? durationOrMeta : undefined;
+
   return {
     success: true,
     data,
@@ -53,6 +56,7 @@ export function createSuccessResponse<T>(
       ...(correlationId ? { correlationId } : {}),
       timestamp: new Date().toISOString(),
       ...(durationMs !== undefined ? { durationMs } : {}),
+      ...extraMeta,
     },
   };
 }

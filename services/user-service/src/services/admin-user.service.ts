@@ -7,6 +7,7 @@ import {
 import * as bcrypt from 'bcryptjs';
 import { UserRepository } from '../repositories/user.repository';
 import { AccountRepository } from '../repositories/account.repository';
+import { EmailService } from './email.service';
 import {
   UserDto,
   UserStatus,
@@ -25,7 +26,8 @@ import {
 export class AdminUserService {
   constructor(
     private readonly userRepo: UserRepository,
-    private readonly accountRepo: AccountRepository
+    private readonly accountRepo: AccountRepository,
+    private readonly emailService: EmailService
   ) {}
 
   async getUsers(query: AdminUserQueryDto): Promise<PaginatedUsersDto> {
@@ -316,6 +318,9 @@ export class AdminUserService {
       userAgent,
       { adminId, assignedRole: finalRole, reason }
     );
+
+    // Dispatch transactional account approval email via configured provider
+    await this.emailService.sendAccountApprovedEmail(updated.email, updated.first_name, finalRole);
 
     return {
       id: updated.id,

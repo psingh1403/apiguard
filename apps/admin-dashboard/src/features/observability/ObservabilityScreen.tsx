@@ -3,14 +3,13 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { StatusIndicator } from '../../components/common/StatusIndicator'
-import { mockBackendServices } from '../../mocks/services.mock'
 import { formatCompactNumber, formatLatency, formatPercent } from '../../utils/format'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts'
 import { Activity, Server, Database, Layers, Radio, Cpu, HardDrive, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { useObservability } from './hooks/useObservability'
 
 export function ObservabilityScreen() {
-  const { telemetry, isLoading, loadTelemetry } = useObservability()
+  const { telemetry, isLoading, isRefreshing, loadTelemetry } = useObservability()
 
   if (isLoading || !telemetry) {
     return (
@@ -39,7 +38,13 @@ export function ObservabilityScreen() {
           </div>
         }
         actions={
-          <Button variant="outline" size="sm" onClick={loadTelemetry} leftIcon={<RefreshCw className="w-3.5 h-3.5" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadTelemetry(true)}
+            isLoading={isRefreshing}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+          >
             Scrape Telemetry
           </Button>
         }

@@ -6,6 +6,7 @@ import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { AccountService } from './services/account.service';
 import { AdminUserService } from './services/admin-user.service';
+import { EmailService } from './services/email.service';
 import { UserEventPublisher } from './events/user-event.publisher';
 import { AuthController } from './controllers/auth.controller';
 import { UserController } from './controllers/user.controller';
@@ -33,6 +34,7 @@ import { Request, Response, NextFunction } from 'express';
     UserService,
     AccountService,
     AdminUserService,
+    EmailService,
     UserEventPublisher,
     RbacGuard,
     JwtAuthGuard,

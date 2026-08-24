@@ -212,6 +212,7 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
       'email_verification_tokens',
       'login_attempts',
       'notification_preferences',
+      'password_reset_tokens',
       'refresh_tokens',
       'roles',
       'user_activity_logs',
@@ -233,7 +234,20 @@ describe('Database-per-Service Architecture: Strict Isolation & Security Boundar
     const apiMgmtDbTables = await new Pool({ host, port, user: 'postgres', password: 'postgres', database: 'api_management_db' })
       .query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
     const apiMgmtTableNames = apiMgmtDbTables.rows.map((r) => r.tablename).sort();
-    expect(apiMgmtTableNames).toEqual(['api_keys', 'api_policies', 'api_versions', 'apis', 'services']);
+    expect(apiMgmtTableNames).toEqual([
+      'admin_audit_logs',
+      'alert_incidents',
+      'alert_rules',
+      'api_keys',
+      'api_policies',
+      'api_versions',
+      'apis',
+      'consumers',
+      'platform_settings',
+      'rate_limit_policies',
+      'routes',
+      'services',
+    ]);
 
     await adminPool.end();
   });

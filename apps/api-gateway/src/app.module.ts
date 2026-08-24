@@ -1,5 +1,6 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { RedisRateLimiterService } from './rate-limit/redis-rate-limiter.service';
+import { DynamicRouteRegistry } from './proxy/dynamic-route.registry';
 import { ProxyService } from './proxy/proxy.service';
 import { GatewayController } from './proxy/gateway.controller';
 import { HealthController } from './controllers/health.controller';
@@ -18,6 +19,7 @@ import { Request, Response, NextFunction } from 'express';
   controllers: [HealthController, CatalogController, GatewayController],
   providers: [
     RedisRateLimiterService,
+    DynamicRouteRegistry,
     ProxyService,
     UnifiedCatalogService,
     JwtAuthGuard,

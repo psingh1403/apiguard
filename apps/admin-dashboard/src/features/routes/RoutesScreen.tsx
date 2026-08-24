@@ -9,7 +9,6 @@ import { StatusIndicator } from '../../components/common/StatusIndicator'
 import { CreateRouteDrawer } from './CreateRouteDrawer'
 import { RouteDetailsDrawer } from './RouteDetailsDrawer'
 import { Route } from '../../types/route.types'
-import { mockBackendServices } from '../../mocks/services.mock'
 import { formatCompactNumber, formatLatency } from '../../utils/format'
 import { Plus, Route as RouteIcon, Eye, Trash2, Power } from 'lucide-react'
 import { useRoutes } from './hooks/useRoutes'
@@ -17,6 +16,7 @@ import { useRoutes } from './hooks/useRoutes'
 export function RoutesScreen() {
   const {
     routes,
+    services,
     isLoading,
     searchQuery,
     setSearchQuery,
@@ -180,13 +180,7 @@ export function RoutesScreen() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Filter routes by path, name, or service..."
-        onReset={() => {
-          setSearchQuery('')
-          setMethodFilter('ALL')
-          setServiceFilter('ALL')
-          setAuthFilter('ALL')
-          setStatusFilter('ALL')
-        }}
+        onReset={handleResetFilters}
         onRefresh={loadRoutes}
         isRefreshing={isLoading}
       >
@@ -201,10 +195,10 @@ export function RoutesScreen() {
           </Select>
         </div>
 
-        <div className="w-40">
+        <div className="w-44">
           <Select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
             <option value="ALL">All Services</option>
-            {mockBackendServices.map((s) => (
+            {services.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -241,6 +235,7 @@ export function RoutesScreen() {
           setIsDetailsOpen(true)
         }}
         pageSize={10}
+        pageSizeOptions={[5, 10, 20, 50, 100]}
       />
 
       {/* Create Route Drawer */}

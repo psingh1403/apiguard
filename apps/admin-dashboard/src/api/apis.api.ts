@@ -100,7 +100,30 @@ export const apisApi = {
   },
 
   async getApiOpenApi(id: string): Promise<any> {
-    const response = await apiClient.get(`/apis/${id}/openapi`);
+    try {
+      const response = await apiClient.get(`/apis/${id}/openapi`);
+      return response.data?.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getApiEndpoints(id: string): Promise<any[]> {
+    try {
+      const response = await apiClient.get(`/apis/${id}/endpoints`);
+      return response.data?.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async diffApiSchema(id: string, targetSchema: any): Promise<any> {
+    const response = await apiClient.post(`/apis/${id}/diff`, { targetSchema });
+    return response.data?.data;
+  },
+
+  async diffSchemas(sourceSchema: any, targetSchema: any): Promise<any> {
+    const response = await apiClient.post('/apis/diff-schemas', { sourceSchema, targetSchema });
     return response.data?.data;
   },
 };

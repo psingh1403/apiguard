@@ -27,23 +27,43 @@ export function useSettings() {
 
   useEffect(() => {
     settingsApi.getAllSettings().then((res) => {
-      setGeneral(res.general);
-      setGateway(res.gateway);
-      setAuth(res.auth);
-      setRateLimit(res.rateLimit);
-      setLogging(res.logging);
-      setCors(res.cors);
-      setNotification(res.notification);
+      if (res) {
+        setGeneral(res.general);
+        setGateway(res.gateway);
+        setAuth(res.auth);
+        setRateLimit(res.rateLimit);
+        setLogging(res.logging);
+        setCors(res.cors);
+        setNotification(res.notification);
+      }
       setIsLoading(false);
     });
   }, []);
 
   const handleSave = async () => {
     setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      if (activeTab === 'general' && general) {
+        await settingsApi.updateGeneral(general);
+      } else if (activeTab === 'gateway' && gateway) {
+        await settingsApi.updateGateway(gateway);
+      } else if (activeTab === 'auth' && auth) {
+        await settingsApi.updateAuth(auth);
+      } else if (activeTab === 'ratelimit' && rateLimit) {
+        await settingsApi.updateRateLimit(rateLimit);
+      } else if (activeTab === 'logging' && logging) {
+        await settingsApi.updateLogging(logging);
+      } else if (activeTab === 'cors' && cors) {
+        await settingsApi.updateCors(cors);
+      } else if (activeTab === 'notifications' && notification) {
+        await settingsApi.updateNotification(notification);
+      }
       showToast('success', 'Configuration Saved', 'Settings synchronized across all gateway cluster worker daemons.');
-    }, 400);
+    } catch (err) {
+      showToast('error', 'Save Failed', 'Could not persist settings to control plane.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return {

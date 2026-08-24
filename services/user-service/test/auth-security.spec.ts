@@ -90,10 +90,18 @@ describe('AuthService & Security Policy Tests', () => {
       publishUserCreated: jest.fn().mockResolvedValue(undefined),
     };
 
+    const mockEmailService = {
+      sendVerificationEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendPasswordResetEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendAccountApprovedEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendSecurityAlertEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+    };
+
     authService = new AuthService(
       mockUserRepo as UserRepository,
       mockAccountRepo as AccountRepository,
-      mockEventPublisher as UserEventPublisher
+      mockEventPublisher as UserEventPublisher,
+      mockEmailService as any
     );
   });
 

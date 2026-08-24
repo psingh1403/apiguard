@@ -189,6 +189,8 @@ export function RateLimitsScreen() {
         data={filteredPolicies}
         isLoading={isLoading}
         emptyMessage="No rate limit policies found."
+        pageSize={10}
+        pageSizeOptions={[5, 10, 20, 50]}
       />
 
       {/* Recent Rate Limit Violations Stream */}

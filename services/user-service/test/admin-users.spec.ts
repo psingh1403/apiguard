@@ -94,9 +94,17 @@ describe('AdminUserService & RBAC Guard Tests', () => {
       updatePassword: jest.fn().mockResolvedValue(undefined),
     };
 
+    const mockEmailService = {
+      sendVerificationEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendPasswordResetEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendAccountApprovedEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+      sendSecurityAlertEmail: jest.fn().mockResolvedValue({ success: true, provider: 'console' }),
+    };
+
     adminService = new AdminUserService(
       mockUserRepo as UserRepository,
-      mockAccountRepo as AccountRepository
+      mockAccountRepo as AccountRepository,
+      mockEmailService as any
     );
   });
 

@@ -7,8 +7,6 @@ import { TrafficLineChart } from '../../components/charts/TrafficLineChart'
 import { StatusPieChart } from '../../components/charts/StatusPieChart'
 import { LatencyAreaChart } from '../../components/charts/LatencyAreaChart'
 import { BarChartCard } from '../../components/charts/BarChartCard'
-import { mockBackendServices } from '../../mocks/services.mock'
-import { mockRoutes } from '../../mocks/routes.mock'
 import { formatCompactNumber, formatLatency, formatNumber, formatPercent } from '../../utils/format'
 import { BarChart3, Activity, Clock, ShieldAlert, Zap, Filter, RefreshCw, Layers } from 'lucide-react'
 import { useAnalytics } from './hooks/useAnalytics'
@@ -16,7 +14,9 @@ import { useAnalytics } from './hooks/useAnalytics'
 export function AnalyticsScreen() {
   const {
     data,
+    services,
     isLoading,
+    isRefreshing,
     timeRange,
     setTimeRange,
     serviceFilter,
@@ -54,7 +54,8 @@ export function AnalyticsScreen() {
             <Button
               variant="outline"
               size="sm"
-              onClick={loadAnalytics}
+              onClick={() => loadAnalytics(true)}
+              isLoading={isRefreshing}
               leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             >
               Refresh
@@ -87,10 +88,10 @@ export function AnalyticsScreen() {
             ))}
           </div>
 
-          <div className="w-40">
+          <div className="w-44">
             <Select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)}>
               <option value="ALL">All Services</option>
-              {mockBackendServices.map((s) => (
+              {services.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

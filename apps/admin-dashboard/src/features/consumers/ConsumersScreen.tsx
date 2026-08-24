@@ -152,6 +152,8 @@ export function ConsumersScreen() {
         isLoading={isLoading}
         emptyMessage="No consumers found matching filters."
         onRowClick={handleOpenConsumer}
+        pageSize={10}
+        pageSizeOptions={[5, 10, 25, 50]}
       />
 
       {/* Create Consumer Modal */}

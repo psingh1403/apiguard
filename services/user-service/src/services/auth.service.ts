@@ -20,6 +20,7 @@ import {
   ResetPasswordDto,
 } from '@apiguard/shared-types';
 import { UserEventPublisher } from '../events/user-event.publisher';
+import { EmailService } from './email.service';
 
 @Injectable()
 export class AuthService {
@@ -30,7 +31,8 @@ export class AuthService {
   constructor(
     private readonly userRepo: UserRepository,
     private readonly accountRepo: AccountRepository,
-    private readonly eventPublisher: UserEventPublisher
+    private readonly eventPublisher: UserEventPublisher,
+    private readonly emailService: EmailService
   ) {}
 
   private mapEntityToDto(user: UserEntity): UserDto {
@@ -165,6 +167,9 @@ export class AuthService {
       userAgent,
       { requestedRole, reason: data.reason }
     );
+
+    // Dispatch transactional verification email via configured provider
+    await this.emailService.sendVerificationEmail(user.email, user.first_name, rawVerificationToken);
 
     const userDto = this.mapEntityToDto(user);
 
@@ -403,6 +408,9 @@ export class AuthService {
       ipAddress,
       userAgent
     );
+
+    // Dispatch transactional password reset email via configured provider
+    await this.emailService.sendPasswordResetEmail(user.email, user.first_name, rawToken);
 
     return {
       success: true,

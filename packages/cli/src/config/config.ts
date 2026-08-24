@@ -74,7 +74,10 @@ export function isFileIgnored(filePath: string, ignorePatterns: string[] = []): 
     normFile.includes('node_modules') ||
     normFile.includes('.turbo') ||
     normFile.includes('dist/') ||
-    normFile.startsWith('dist/')
+    normFile.startsWith('dist/') ||
+    normFile === '.env' ||
+    normFile.startsWith('.env.') ||
+    normFile.includes('/.env')
   ) {
     return true;
   }

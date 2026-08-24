@@ -1,18 +1,19 @@
-import React, { useState } from 'react'
-import { Drawer } from '../../components/ui/Drawer'
-import { Button } from '../../components/ui/Button'
-import { MethodBadge, StatusCodeBadge } from '../../components/ui/Badge'
-import { Route } from '../../types/route.types'
-import { formatCompactNumber, formatLatency } from '../../utils/format'
-import { Check, Copy, Play, Shield, Cpu, RefreshCw, Trash2, Power } from 'lucide-react'
-import { useToast } from '../../hooks/useToast'
+import React, { useState } from 'react';
+import { Drawer } from '../../components/ui/Drawer';
+import { Button } from '../../components/ui/Button';
+import { MethodBadge, StatusCodeBadge } from '../../components/ui/Badge';
+import { Route } from '../../types/route.types';
+import { formatCompactNumber, formatLatency } from '../../utils/format';
+import { Check, Copy, Play, Shield, Cpu, Trash2, Power } from 'lucide-react';
+import { useToast } from '../../hooks/useToast';
+import axios from 'axios';
 
 export interface RouteDetailsDrawerProps {
-  route: Route | null
-  isOpen: boolean
-  onClose: () => void
-  onToggle: (id: string, enabled: boolean) => void
-  onDelete: (id: string) => void
+  route: Route | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onToggle: (id: string, enabled: boolean) => void;
+  onDelete: (id: string) => void;
 }
 
 export function RouteDetailsDrawer({
@@ -22,43 +23,84 @@ export function RouteDetailsDrawer({
   onToggle,
   onDelete,
 }: RouteDetailsDrawerProps) {
-  const { showToast } = useToast()
-  const [copied, setCopied] = useState(false)
-  const [testResponse, setTestResponse] = useState<any>(null)
-  const [isTesting, setIsTesting] = useState(false)
+  const { showToast } = useToast();
+  const [copied, setCopied] = useState(false);
+  const [testResponse, setTestResponse] = useState<any>(null);
+  const [isTesting, setIsTesting] = useState(false);
 
-  if (!route) return null
+  if (!route) return null;
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-    showToast('info', 'Copied to Clipboard', text)
-  }
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    showToast('info', 'Copied to Clipboard', text);
+  };
 
-  const handleTestEndpoint = () => {
-    setIsTesting(true)
-    setTimeout(() => {
-      setIsTesting(false)
+  const handleTestEndpoint = async () => {
+    setIsTesting(true);
+    const start = Date.now();
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+
+    // Attach credentials based on authType
+    const token = localStorage.getItem('apiguard_auth_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    // Pre-seeded master developer key for seamless sandbox probing
+    headers['X-API-Key'] = 'ag_live_dev_master_key_1234567890abcdef';
+
+    const method = route.method === 'ALL' ? 'GET' : route.method;
+    const url = `http://localhost:3000${route.path}`;
+
+    try {
+      const response = await axios({
+        method: method as any,
+        url,
+        headers,
+        timeout: Math.max(route.timeoutMs || 5000, 4000),
+        validateStatus: () => true, // capture all HTTP codes
+      });
+
+      const latency = Date.now() - start;
       setTestResponse({
-        status: 200,
-        statusText: 'OK',
-        latency: route.avgLatencyMs || 34,
-        headers: {
-          'x-request-id': `req_${Math.random().toString(36).substr(2, 12)}`,
-          'x-ratelimit-remaining': '498',
-          'content-type': 'application/json; charset=utf-8',
-        },
+        status: response.status,
+        statusText: response.statusText || (response.status < 400 ? 'OK' : 'Error'),
+        latency,
+        headers: response.headers,
+        data: response.data,
+      });
+
+      if (response.status < 400) {
+        showToast('success', 'Live Probe Succeeded', `${response.status} OK received from ${route.serviceName} in ${latency}ms`);
+      } else {
+        showToast('warning', 'Downstream Response', `HTTP ${response.status} returned by downstream in ${latency}ms`);
+      }
+    } catch (error: any) {
+      const latency = Date.now() - start;
+      setTestResponse({
+        status: 503,
+        statusText: 'Service Unavailable',
+        latency,
+        headers: {},
         data: {
-          success: true,
-          message: `Endpoint ${route.path} executed successfully via APIGuard Gateway.`,
-          upstream: route.serviceName,
-          timestamp: new Date().toISOString(),
+          success: false,
+          error: {
+            code: 'GATEWAY_ERROR',
+            message: error.message || 'Could not reach API Gateway at http://localhost:3000',
+            targetUrl: route.targetUrl,
+          },
         },
-      })
-      showToast('success', 'Sandbox Test Passed', `200 OK received in ${route.avgLatencyMs || 34}ms`)
-    }, 400)
-  }
+      });
+      showToast('error', 'Gateway Error', error.message || 'Connection refused to API Gateway');
+    } finally {
+      setIsTesting(false);
+    }
+  };
 
   return (
     <Drawer
@@ -78,8 +120,8 @@ export function RouteDetailsDrawer({
             variant="destructive"
             size="sm"
             onClick={() => {
-              onDelete(route.id)
-              onClose()
+              onDelete(route.id);
+              onClose();
             }}
             leftIcon={<Trash2 className="w-3.5 h-3.5" />}
           >
@@ -156,7 +198,9 @@ export function RouteDetailsDrawer({
             </div>
             <div className="flex items-center justify-between p-3">
               <span className="text-muted-foreground">Timeout / Max Retries</span>
-              <span className="text-foreground">{route.timeoutMs}ms / {route.retryCount} retries</span>
+              <span className="text-foreground">
+                {route.timeoutMs}ms / {route.retryCount} retries
+              </span>
             </div>
             <div className="flex items-center justify-between p-3">
               <span className="text-muted-foreground">CORS Policy</span>
@@ -186,11 +230,11 @@ export function RouteDetailsDrawer({
           </div>
         </div>
 
-        {/* Test Endpoint Sandbox */}
+        {/* Live Route Probe & Test Sandbox */}
         <div className="space-y-3 p-4 rounded-xl border border-border bg-muted/20">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-primary" /> Test Sandbox
+              <Cpu className="w-4 h-4 text-primary" /> Live Gateway Ingress Probe
             </span>
             <Button
               size="sm"
@@ -198,11 +242,13 @@ export function RouteDetailsDrawer({
               isLoading={isTesting}
               leftIcon={<Play className="w-3 h-3" />}
             >
-              Send Request
+              Send Live Request
             </Button>
           </div>
           <div className="font-mono text-xs p-2 rounded bg-card border border-border text-foreground flex items-center justify-between">
-            <span>{route.method} https://api.apiguard.dev{route.path}</span>
+            <span>
+              {route.method} http://localhost:3000{route.path}
+            </span>
             <span className="text-muted-foreground text-[10px]">Auth: {route.authType}</span>
           </div>
 
@@ -211,11 +257,13 @@ export function RouteDetailsDrawer({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <StatusCodeBadge code={testResponse.status} />
-                  <span className="text-xs font-mono font-medium text-foreground">{testResponse.statusText}</span>
+                  <span className="text-xs font-mono font-medium text-foreground">
+                    {testResponse.statusText}
+                  </span>
                 </div>
                 <span className="text-xs font-mono text-muted-foreground">{testResponse.latency}ms</span>
               </div>
-              <pre className="p-3 rounded-lg bg-background border border-border font-mono text-[11px] text-foreground overflow-x-auto">
+              <pre className="p-3 rounded-lg bg-black/80 text-emerald-400 font-mono text-[11px] max-h-60 overflow-y-auto whitespace-pre-wrap">
                 {JSON.stringify(testResponse.data, null, 2)}
               </pre>
             </div>
@@ -223,5 +271,5 @@ export function RouteDetailsDrawer({
         </div>
       </div>
     </Drawer>
-  )
+  );
 }

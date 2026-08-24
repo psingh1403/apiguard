@@ -2,7 +2,7 @@
 // APIGuard - Shared Types & Contracts
 // ==========================================
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD' | 'ALL';
 
 // ------------------------------------------
 // Standard API Responses & Error Contracts
@@ -719,3 +719,539 @@ export interface ServiceHealthStatus {
   dependencies?: Record<string, { status: 'up' | 'down'; latencyMs?: number }>;
   version?: string;
 }
+
+// ------------------------------------------
+// Ingress Route Management Contracts
+// ------------------------------------------
+export type AuthPolicyType = 'JWT' | 'API_KEY' | 'NONE';
+
+export interface RoutePluginConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+  config?: Record<string, unknown>;
+}
+
+export interface RouteDto {
+  id: string;
+  name: string;
+  path: string;
+  method: HttpMethod;
+  serviceId: string;
+  serviceName?: string;
+  targetUrl: string;
+  authType: AuthPolicyType;
+  rateLimitPolicyId?: string | null;
+  rateLimitPolicyName?: string | null;
+  rateLimitFormatted?: string | null;
+  timeoutMs: number;
+  retryCount: number;
+  corsEnabled: boolean;
+  enabled: boolean;
+  plugins: RoutePluginConfig[];
+  requestsCount24h?: number;
+  avgLatencyMs?: number;
+  errorRatePercent?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRouteDto {
+  name: string;
+  path: string;
+  method: HttpMethod;
+  serviceId: string;
+  targetUrl: string;
+  authType?: AuthPolicyType;
+  rateLimitPolicyId?: string;
+  timeoutMs?: number;
+  retryCount?: number;
+  corsEnabled?: boolean;
+  enabled?: boolean;
+  plugins?: RoutePluginConfig[];
+}
+
+export interface UpdateRouteDto {
+  name?: string;
+  path?: string;
+  method?: HttpMethod;
+  serviceId?: string;
+  targetUrl?: string;
+  authType?: AuthPolicyType;
+  rateLimitPolicyId?: string | null;
+  timeoutMs?: number;
+  retryCount?: number;
+  corsEnabled?: boolean;
+  enabled?: boolean;
+  plugins?: RoutePluginConfig[];
+}
+
+export interface PaginatedRoutesDto {
+  items: RouteDto[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+// ------------------------------------------
+// Rate Limit Policy Contracts
+// ------------------------------------------
+export type RateLimitScope = 'IP' | 'API_KEY' | 'USER' | 'ROUTE' | 'GLOBAL';
+export type RateLimitWindow = 'SECOND' | 'MINUTE' | 'HOUR' | 'DAY';
+export type RateLimitAction = 'BLOCK' | 'THROTTLE' | 'LOG_ONLY';
+
+export interface RateLimitPolicyDto {
+  id: string;
+  name: string;
+  description?: string | null;
+  scope: RateLimitScope;
+  limit: number;
+  window: RateLimitWindow;
+  windowSeconds: number;
+  burstLimit: number;
+  action: RateLimitAction;
+  statusCode: number;
+  errorMessage?: string | null;
+  enabled: boolean;
+  evaluatedRequests24h?: number;
+  blockedRequests24h?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRateLimitPolicyDto {
+  name: string;
+  description?: string;
+  scope?: RateLimitScope;
+  limit: number;
+  window?: RateLimitWindow;
+  windowSeconds?: number;
+  burstLimit?: number;
+  action?: RateLimitAction;
+  statusCode?: number;
+  errorMessage?: string;
+  enabled?: boolean;
+}
+
+export interface UpdateRateLimitPolicyDto {
+  name?: string;
+  description?: string;
+  scope?: RateLimitScope;
+  limit?: number;
+  window?: RateLimitWindow;
+  windowSeconds?: number;
+  burstLimit?: number;
+  action?: RateLimitAction;
+  statusCode?: number;
+  errorMessage?: string;
+  enabled?: boolean;
+}
+
+export interface RateLimitViolationDto {
+  id: string;
+  timestamp: string;
+  clientIdentifier: string;
+  dimension: string;
+  route: string;
+  limit: number;
+  attemptedRequests: number;
+  actionTaken: string;
+}
+
+// ------------------------------------------
+// Consumer & API Key Management Contracts
+// ------------------------------------------
+export type ConsumerTier = 'FREE' | 'COMMUNITY' | 'STARTER' | 'PRO' | 'ENTERPRISE' | 'CUSTOM';
+export type ConsumerStatus = 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
+
+export interface ConsumerDto {
+  id: string;
+  name: string;
+  slug: string;
+  tier: ConsumerTier;
+  email?: string | null;
+  description?: string | null;
+  status: ConsumerStatus;
+  rateLimitPolicyId?: string | null;
+  rateLimitPolicyName?: string | null;
+  apiKeys?: ApiKeyDto[];
+  requestsCount24h?: number;
+  errorRatePercent?: number;
+  lastRequestAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateConsumerDto {
+  name: string;
+  email?: string;
+  tier?: ConsumerTier;
+  description?: string;
+  rateLimitPolicyId?: string;
+  keyName?: string;
+  keyScopes?: string[];
+  keyExpiresInDays?: number;
+}
+
+export interface UpdateConsumerDto {
+  name?: string;
+  email?: string;
+  tier?: ConsumerTier;
+  description?: string;
+  status?: ConsumerStatus;
+  rateLimitPolicyId?: string | null;
+}
+
+export interface ConsumerWithGeneratedKeyDto {
+  consumer: ConsumerDto;
+  generatedKey: ApiKeyWithSecretDto;
+}
+
+// ------------------------------------------
+// Analytics & Prometheus Contracts
+// ------------------------------------------
+export interface KpiCardData {
+  value: string | number;
+  changePercent: number;
+  isPositive: boolean;
+  formattedChange: string;
+}
+
+export interface AnalyticsSummaryDto {
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  errorRate: number;
+  averageLatencyMs: number;
+  p95LatencyMs: number;
+  p99LatencyMs: number;
+  requestsPerSecond: number;
+  kpis: {
+    totalRequests: KpiCardData;
+    errorRate: KpiCardData;
+    avgLatency: KpiCardData;
+    activeConsumers: KpiCardData;
+  };
+  trafficSeries: Array<{
+    time: string;
+    total: number;
+    success: number;
+    clientErrors: number;
+    serverErrors: number;
+    latency: number;
+  }>;
+  statusDistribution: Array<{
+    name: string;
+    value: number;
+    percentage: number;
+    color: string;
+  }>;
+  latencyBreakdown: Array<{
+    time: string;
+    p50: number;
+    p95: number;
+    p99: number;
+  }>;
+  topRoutes: Array<{
+    path: string;
+    method: string;
+    requests: number;
+    errorRate: number;
+    avgLatencyMs: number;
+  }>;
+}
+
+export interface AnalyticsFilterParams {
+  timeRange?: '1h' | '6h' | '24h' | '7d' | '30d';
+  serviceId?: string;
+  route?: string;
+  from?: string;
+  to?: string;
+  interval?: string;
+}
+
+// ------------------------------------------
+// Centralized Logs (Loki) Contracts
+// ------------------------------------------
+export interface RequestLogDto {
+  id: string;
+  timestamp: string;
+  method: HttpMethod;
+  path: string;
+  statusCode: number;
+  latencyMs: number;
+  clientIp: string;
+  serviceId: string;
+  serviceName: string;
+  consumerName?: string;
+  apiKeyPrefix?: string;
+  userAgent?: string;
+  traceId: string;
+  requestId: string;
+  errorMessage?: string;
+  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
+}
+
+export interface LogFilterParams {
+  search?: string;
+  method?: string;
+  statusCode?: string;
+  serviceId?: string;
+  level?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedLogsDto {
+  logs: RequestLogDto[];
+  total: number;
+  page: number;
+  limit: number;
+  nextCursor?: string;
+}
+
+// ------------------------------------------
+// Observability & Service Health Contracts
+// ------------------------------------------
+export interface ServiceNodeHealth {
+  id: string;
+  name: string;
+  type: 'GATEWAY' | 'SERVICE' | 'DATABASE' | 'CACHE' | 'BROKER' | 'OBSERVABILITY';
+  status: 'HEALTHY' | 'DEGRADED' | 'DOWN';
+  url?: string;
+  port?: number;
+  latencyMs: number;
+  uptimePercent: number;
+  version: string;
+  lastCheckedAt: string;
+  metrics: {
+    cpuPercent: number;
+    memoryMb: number;
+    rps: number;
+    activeConnections: number;
+  };
+  details?: Record<string, unknown>;
+}
+
+export interface ObservabilityTelemetryDto {
+  systemStatus: 'HEALTHY' | 'DEGRADED' | 'DOWN';
+  lastRefreshedAt: string;
+  services: ServiceNodeHealth[];
+  infrastructure: {
+    postgres: { status: 'HEALTHY' | 'DEGRADED' | 'DOWN'; connections: number; latencyMs: number };
+    redis: { status: 'HEALTHY' | 'DEGRADED' | 'DOWN'; memoryUsedMb: number; keysCount: number; latencyMs: number };
+    rabbitmq: { status: 'HEALTHY' | 'DEGRADED' | 'DOWN'; queuesCount: number; messagesReady: number; latencyMs: number };
+    prometheus: { status: 'HEALTHY' | 'DEGRADED' | 'DOWN'; scrapesCount: number; latencyMs: number };
+    loki: { status: 'HEALTHY' | 'DEGRADED' | 'DOWN'; activeStreams: number; latencyMs: number };
+  };
+  overallKpis: {
+    uptimeAvg: number;
+    totalRps: number;
+    avgClusterLatencyMs: number;
+    openCircuitBreakers: number;
+  };
+}
+
+// ------------------------------------------
+// Alert Rules & Incidents Contracts
+// ------------------------------------------
+export type AlertSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
+export type AlertStatus = 'FIRING' | 'ACKNOWLEDGED' | 'RESOLVED';
+export type AlertOperator = '>' | '>=' | '<' | '<=' | '==' | '!=';
+
+export interface AlertRuleDto {
+  id: string;
+  name: string;
+  metric: string;
+  operator: AlertOperator;
+  threshold: number;
+  unit: string;
+  evaluationPeriod: string;
+  severity: AlertSeverity;
+  serviceId: string;
+  notificationChannels: string[];
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateAlertRuleFormData {
+  name: string;
+  metric: string;
+  operator: AlertOperator;
+  threshold: number;
+  unit?: string;
+  evaluationPeriod: string;
+  severity: AlertSeverity;
+  serviceId: string;
+  notificationChannels: string[];
+  enabled: boolean;
+}
+
+export interface AlertIncidentDto {
+  id: string;
+  ruleId: string;
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+  service: string;
+  status: AlertStatus;
+  firedAt: string;
+  acknowledgedAt?: string | null;
+  acknowledgedBy?: string | null;
+  resolvedAt?: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export interface AlertsResponseDto {
+  rules: AlertRuleDto[];
+  incidents: AlertIncidentDto[];
+}
+
+// ------------------------------------------
+// Platform Settings Contracts
+// ------------------------------------------
+export interface GeneralSettingsDto {
+  instanceName: string;
+  environment: 'development' | 'staging' | 'production';
+  clusterRegion: string;
+  adminEmail: string;
+  maintenanceMode: boolean;
+}
+
+export interface GatewaySettingsDto {
+  port: number;
+  host: string;
+  defaultTimeoutMs: number;
+  maxRetries: number;
+  enableHttp2: boolean;
+  enableGzip: boolean;
+  enableWebSockets: boolean;
+}
+
+export interface AuthSettingsDto {
+  jwtExpiration: string;
+  jwtRefreshExpiration: string;
+  apiKeyHeaderName: string;
+  allowAnonymousAccess: boolean;
+  enforce2FAForAdmins: boolean;
+}
+
+export interface RateLimitSettingsDto {
+  globalLimitPerMin: number;
+  burstMultiplier: number;
+  blockDurationSeconds: number;
+  failOpenOnRedisError: boolean;
+}
+
+export interface LoggingTracingSettingsDto {
+  logLevel: 'debug' | 'info' | 'warn' | 'error';
+  enableLokiStream: boolean;
+  enableTraceContext: boolean;
+  sampleRatePercent: number;
+}
+
+export interface CorsSettingsDto {
+  allowedOrigins: string[];
+  allowedMethods: string[];
+  allowedHeaders: string[];
+  maxAgeSeconds: number;
+}
+
+export interface NotificationSettingsDto {
+  emailAlertsEnabled: boolean;
+  slackWebhookUrl: string;
+  pagerDutyApiKey: string;
+  incidentAutoResolveMinutes: number;
+}
+
+export interface PlatformSettingsDto {
+  general: GeneralSettingsDto;
+  gateway: GatewaySettingsDto;
+  auth: AuthSettingsDto;
+  rateLimit: RateLimitSettingsDto;
+  logging: LoggingTracingSettingsDto;
+  cors: CorsSettingsDto;
+  notification: NotificationSettingsDto;
+}
+
+// ------------------------------------------
+// Administrative Audit Log Contracts
+// ------------------------------------------
+export interface AdminAuditLogDto {
+  id: string;
+  actorUserId?: string | null;
+  actorEmail?: string | null;
+  actorRole?: string | null;
+  action: string;
+  resourceType: string;
+  resourceId?: string | null;
+  details?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  createdAt: string;
+}
+
+export interface PaginatedAuditLogsDto {
+  items: AdminAuditLogDto[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+// ------------------------------------------
+// Dashboard Overview Aggregated Contract
+// ------------------------------------------
+export interface DashboardOverviewDto {
+  kpis: Record<string, KpiCardData>;
+  trafficData: Array<{ time: string; total: number; success: number; clientErrors: number; serverErrors: number; latency: number }>;
+  statusDistribution: Array<{ name: string; value: number; percentage: number; color: string }>;
+  latencyBreakdown: Array<{ time: string; p50: number; p95: number; p99: number }>;
+  topRoutes: RouteDto[];
+  servicesSummary: ServiceDefinitionDto[];
+  recentAlerts: AlertIncidentDto[];
+}
+
+// ------------------------------------------
+// OpenAPI Schema Diffing & Catalog Contracts
+// ------------------------------------------
+export interface ApiSchemaDiffDetail {
+  removedEndpoints: string[];
+  addedEndpoints: string[];
+  removedMethods: string[];
+  addedMethods: string[];
+  modifiedSchemas: string[];
+  breakingParameterChanges: string[];
+}
+
+export interface ApiSchemaDiffResult {
+  isCompatible: boolean;
+  breakingChangesCount: number;
+  nonBreakingChangesCount: number;
+  breakingChanges: string[];
+  nonBreakingChanges: string[];
+  details: ApiSchemaDiffDetail;
+  comparedAt: string;
+}
+
+export interface CompareSchemasDto {
+  sourceSchema: any;
+  targetSchema: any;
+}
+
+export interface ApiEndpointSummary {
+  path: string;
+  method: HttpMethod;
+  summary?: string;
+  description?: string;
+  operationId?: string;
+  tags?: string[];
+  parametersCount?: number;
+  hasRequestBody?: boolean;
+  security?: string[];
+}
+
